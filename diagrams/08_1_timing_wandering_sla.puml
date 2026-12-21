@@ -1,0 +1,42 @@
+@startuml
+mode compact
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+concise "IoT Sensors & Band" as IOT
+concise "Safe-Return Agent" as AGENT
+concise "Caregiver App" as CG
+concise "Volunteer Network" as VOL
+
+scale 90 as 100 pixels
+
+@0
+IOT is "Exit & Breach"
+AGENT is "Verifying"
+CG is "Idle"
+VOL is "Idle"
+
+@90
+AGENT is "Tier 1 & 2 Active"
+IOT is "Voice Prompt"
+
+@120
+CG is "Critical Alert"
+
+@420
+AGENT is "Tier 3 Escalation"
+VOL is "Search Dispatched"
+
+@1620
+VOL is "Elder Located"
+AGENT is "Closed & Revoked"
+CG is "Resolved"
+IOT is "Normal"
+
+@1800
+
+AGENT@0 <-> @90 : <= 90s\n(FR-10 Confirm)
+CG@0 <-> @120 : <= 120s / 2 min\n(NFR-01, O3 Alert)
+VOL@120 <-> @420 : +5 min Timeout\n(O3 Volunteer Broadcast)
+VOL@420 <-> @1620 : 20 min Search\n(Journey B Example: T=27m)
+@enduml

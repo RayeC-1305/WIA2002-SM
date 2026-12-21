@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+[*] --> Monitoring : System Initialized
+
+Monitoring --> ExitDetected : doorOpen && bedEmpty\n[nightWindow || geofenceBreach]
+ExitDetected --> VerifyingAgainstDigitalTwin : telemetryReceived
+
+VerifyingAgainstDigitalTwin --> Monitoring : anomalyScore < threshold\n[False Alarm]
+VerifyingAgainstDigitalTwin --> Tier1_VoicePrompt : anomalyScore >= threshold\n[Confirmed <= 90s]
+
+Tier1_VoicePrompt --> ElderLocated : elderReturnsInside
+Tier1_VoicePrompt --> Tier2_FamilyAlerted : noReturnAfterPrompt\n[T <= 120s]
+
+Tier2_FamilyAlerted --> ElderLocated : caregiverConfirmsSafe
+Tier2_FamilyAlerted --> Tier3_VolunteersDispatched : timeout(5m)\n[preConsent == true && !caregiverAck]
+
+Tier3_VolunteersDispatched --> ElderLocated : volunteerConfirmsFound
+Tier3_VolunteersDispatched --> Tier4_PoliceDossierGenerated : escalationTimeout\n[elderUnlocated]
+
+Tier4_PoliceDossierGenerated --> ElderLocated : authoritiesConfirmFound
+
+ElderLocated --> Closed : closeIncident()\n/ revokeGpsTokens(), appendAuditHash()
+Closed --> [*]
+@enduml

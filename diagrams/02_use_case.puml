@@ -1,0 +1,85 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam nodesep 35
+skinparam ranksep 115
+
+' Human Actors (left)
+actor "Care Recipient\n(Elder)" as Elder
+actor "Informal\nCaregiver" as Caregiver
+actor "Vetted Community\nVolunteer" as Volunteer
+actor "Memory Clinic\nClinician" as Clinician
+actor "System\nAdministrator" as Admin
+
+' External System Actors (right)
+actor "MOH / Private\nClinic Systems" as ClinicSys <<system>>
+actor "IoT Sensors &\nINGAT Band" as IoTSys <<system>>
+actor "Keycloak /\nMyDigital ID" as AuthSys <<system>>
+
+rectangle "INGAT Platform" {
+  ' Column 1: Directly invoked use cases
+  usecase "UC04: Conduct Daily Check-in" as UC04
+  usecase "UC05: Play Cognitive Game" as UC05
+
+  usecase "UC01: Register Household" as UC01
+  usecase "UC03: Manage Consent" as UC03
+  usecase "UC08: Manage Medication" as UC08
+  usecase "UC09: Receive Weekly Report" as UC09
+
+  usecase "UC07: Book Memory Screening" as UC07
+  usecase "UC11: Coordinate Search" as UC11
+
+  usecase "UC12: Respond to Search Request" as UC12
+  usecase "UC13: Review Patient Report" as UC13
+  usecase "UC02: Log In" as UC02
+  usecase "UC14: Manage Agent Policies & Audit" as UC14
+
+  ' Column 2 (ordered top-to-bottom as UC10 -> UC15 -> UC06 for zero crossings)
+  usecase "UC10: Detect Wandering" as UC10
+  usecase "UC15: Confirm High-Risk Action" as UC15
+  usecase "UC06: Analyse Cognitive Trend" as UC06
+}
+
+' Planar ordering so none of the include/extend arrows cross each other
+UC11 -[hidden]right- UC07
+UC10 -[hidden]right- UC15
+UC15 -[hidden]right- UC06
+
+' Human Actor Associations
+Elder --> UC04
+Elder --> UC05
+
+Caregiver --> UC01
+Caregiver --> UC03
+Caregiver --> UC08
+Caregiver --> UC09
+Caregiver --> UC06
+Caregiver --> UC07
+Caregiver --> UC15
+Caregiver --> UC11
+Caregiver --> UC02
+
+Volunteer --> UC12
+Volunteer --> UC02
+
+Clinician --> UC13
+Clinician --> UC02
+
+Admin --> UC02
+Admin --> UC14
+
+' Include & Extend Relationships (planar — zero crossings)
+UC05 .> UC04 : <<extend>>
+UC11 ..> UC10 : <<extend>>
+UC11 ..> UC15 : <<include>>
+UC07 ..> UC15 : <<include>>
+UC07 ..> UC06 : <<extend>>
+
+' External System Associations (right)
+UC07 --> ClinicSys
+UC13 --> ClinicSys
+UC10 <-- IoTSys
+UC02 --> AuthSys
+@enduml

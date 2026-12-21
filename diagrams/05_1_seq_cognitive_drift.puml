@@ -1,0 +1,63 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+
+participant "CompanionAgent" as Comp
+participant "RedisEventBus" as Bus
+participant "CareCoordinatorAgent" as Coord
+participant "HealthRecordsMCP" as HealthMCP
+participant "ClinicBookingMCP" as ClinicMCP
+actor "Caregiver\n(Mobile App)" as CG
+participant "SafetyGateway" as Gate
+
+activate Comp
+Comp -> Bus : publish(AssessmentReady, elderId, driftScore)
+deactivate Comp
+activate Bus
+Bus -> Coord : deliver(AssessmentReady)
+deactivate Bus
+
+activate Coord
+Coord -> HealthMCP : get_cognitive_trend(elderId, 30d)
+activate HealthMCP
+HealthMCP --> Coord : trendData (significant drift detected)
+deactivate HealthMCP
+
+Coord -> ClinicMCP : find_slots(clinicType="MemoryClinic", area)
+activate ClinicMCP
+ClinicMCP --> Coord : availableSlots[]
+deactivate ClinicMCP
+
+Coord -> CG : pushNotification("Cognitive drift detected. Approve booking & report share?")
+activate CG
+CG -> Coord : approveAction() -> ConfirmationToken (24h TTL)
+deactivate CG
+
+Coord -> Gate : invoke(book_appointment, slotId, ConfirmationToken)
+activate Gate
+Gate -> Gate : execute 7-Check Safety Pipeline
+activate Gate #DCE6F1
+deactivate Gate
+Gate -> ClinicMCP : book_appointment(slotId)
+activate ClinicMCP
+ClinicMCP --> Gate : bookingConfirmed(refNo)
+deactivate ClinicMCP
+Gate --> Coord : success(refNo)
+deactivate Gate
+
+Coord -> Gate : invoke(share_report_with_clinic, reportId, ConfirmationToken)
+activate Gate
+Gate -> Gate : execute 7-Check Safety Pipeline
+activate Gate #DCE6F1
+deactivate Gate
+Gate -> ClinicMCP : share_report_with_clinic(reportId)
+activate ClinicMCP
+ClinicMCP --> Gate : reportShared
+deactivate ClinicMCP
+Gate --> Coord : success
+deactivate Gate
+
+Coord -> CG : notify("Screening booked & report shared. Ref: " + refNo)
+deactivate Coord
+@enduml

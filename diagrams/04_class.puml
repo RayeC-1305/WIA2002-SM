@@ -1,0 +1,244 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+' === Users & Household ===
+package "Users & Household" {
+  abstract class User {
+    - userId: String
+    - fullName: String
+    - phone: String
+    - role: String
+    + login(): Boolean
+    + updateProfile(): void
+  }
+
+  class Caregiver {
+    - relationship: String
+    - emergencyPriority: Int
+    + approveAction(tokenId: String): Boolean
+    + manageConsent(scope: String, granted: Boolean): void
+  }
+
+  class CareRecipient {
+    - dob: Date
+    - preferredLanguage: String
+    - baselineScore: Float
+    + completeCheckIn(): CognitiveSession
+  }
+
+  class Volunteer {
+    - isVetted: Boolean
+    - currentGeoHash: String
+    + respondToAlert(incidentId: String): void
+    + confirmElderFound(incidentId: String): void
+  }
+
+  class Clinician {
+    - mmcNumber: String
+    - clinicName: String
+    + reviewReport(reportId: String): void
+  }
+
+  class Admin {
+    - adminLevel: Int
+    + updatePolicy(policyJson: String): void
+    + verifyAuditChain(): Boolean
+  }
+
+  class Household {
+    - householdId: String
+    - address: String
+    - geofenceRadiusM: Float
+    + addMember(user: User): void
+  }
+
+  class ConsentRecord {
+    - consentId: String
+    - scope: String
+    - isGranted: Boolean
+    - updatedAt: DateTime
+    + revoke(): void
+  }
+
+  User <|-- Caregiver
+  User <|-- CareRecipient
+  User <|-- Volunteer
+  User <|-- Clinician
+  User <|-- Admin
+
+  Household "1" *-- "1..*" Caregiver
+  Household "1" *-- "1" CareRecipient
+  Caregiver "1" -- "0..*" ConsentRecord : manages >
+}
+
+' === IoT & Cognitive Data ===
+package "IoT & Cognitive Data" {
+  abstract class IoTDevice {
+    - deviceId: String
+    - status: String
+    - batteryPct: Int
+    + emitTelemetry(): TelemetryEvent
+  }
+
+  class DoorSensor
+  class BedMat
+  class PIRSensor
+
+  class INGATBand {
+    - gpsLat: Double
+    - gpsLng: Double
+    + playVoicePrompt(audioUrl: String): void
+  }
+
+  class TelemetryEvent {
+    - eventId: String
+    - eventType: String
+    - timestamp: DateTime
+    - payload: JSON
+  }
+
+  class DigitalTwinModel {
+    - modelId: String
+    - normalSleepWindow: String
+    - routineBaseline: JSON
+    + evaluateAnomaly(event: TelemetryEvent): Float
+  }
+
+  class CognitiveSession {
+    - sessionId: String
+    - transcript: String
+    - completedAt: DateTime
+  }
+
+  class CognitiveAssessment {
+    - assessmentId: String
+    - driftScore: Float
+    - riskFlag: Boolean
+    + calculateTrend(): Float
+  }
+
+  class MedicationPlan {
+    - planId: String
+    - drugName: String
+    - scheduleCron: String
+    + logAdherence(taken: Boolean): void
+  }
+
+  class WeeklyReport {
+    - reportId: String
+    - weekStart: Date
+    - summaryText: String
+    + exportForClinic(): File
+  }
+
+  IoTDevice <|-- DoorSensor
+  IoTDevice <|-- BedMat
+  IoTDevice <|-- PIRSensor
+  IoTDevice <|-- INGATBand
+
+  Household "1" *-- "1..*" IoTDevice
+  IoTDevice "1" -- "0..*" TelemetryEvent : generates >
+  CareRecipient "1" -- "1" DigitalTwinModel : modeledBy >
+  CareRecipient "1" -- "0..*" CognitiveSession
+  CognitiveSession "1" -- "1" CognitiveAssessment
+  CareRecipient "1" -- "0..*" MedicationPlan
+  CareRecipient "1" -- "0..*" WeeklyReport
+}
+
+' === Agentic & Safety Layer ===
+package "Agentic & Safety Layer" {
+  abstract class AIAgent {
+    - agentId: String
+    - modelVersion: String
+    + subscribeEvent(topic: String): void
+    + invokeTool(toolName: String, args: JSON): JSON
+  }
+
+  class CompanionAgent {
+    + runDailyCheckIn(elderId: String): CognitiveSession
+    + detectRiskPhrase(text: String): Boolean
+  }
+
+  class CareCoordinatorAgent {
+    + analyseDrift(elderId: String): void
+    + draftClinicBooking(elderId: String): void
+  }
+
+  class SafeReturnAgent {
+    + verifyWandering(event: TelemetryEvent): Boolean
+    + escalateIncident(incidentId: String): void
+  }
+
+  class SafetyGateway {
+    + validateRequest(agentId: String, tool: String, args: JSON, token: ConfirmationToken): Boolean
+    + logAudit(entry: AuditLogEntry): void
+  }
+
+  class ConfirmationToken {
+    - tokenId: String
+    - actionScope: String
+    - expiresAt: DateTime
+    - isUsed: Boolean
+    + isValid(): Boolean
+  }
+
+  class AuditLogEntry {
+    - entryId: String
+    - timestamp: DateTime
+    - actorId: String
+    - action: String
+    - prevHash: String
+    - currentHash: String
+  }
+
+  abstract class MCPServer {
+    - serverName: String
+    + executeTool(toolName: String, args: JSON): JSON
+  }
+
+  class ClinicBookingMCP {
+    + find_slots(location: String): List
+    + book_appointment(slotId: String): Boolean
+    + share_report_with_clinic(reportId: String): Boolean
+  }
+
+  class HealthRecordsMCP {
+    + get_cognitive_trend(elderId: String): JSON
+    + save_assessment(data: JSON): Boolean
+  }
+
+  class HomeIoTMCP {
+    + get_routine_model(elderId: String): JSON
+    + play_audio(deviceId: String, msg: String): void
+    + notify_caregiver(msg: String): void
+    + alert_volunteers(incidentId: String): void
+    + close_incident(incidentId: String): void
+  }
+
+  class WanderingIncident {
+    - incidentId: String
+    - currentState: String
+    - currentTier: Int
+    - startedAt: DateTime
+    - closedAt: DateTime
+    + transitionTo(nextState: String): void
+  }
+
+  AIAgent <|-- CompanionAgent
+  AIAgent <|-- CareCoordinatorAgent
+  AIAgent <|-- SafeReturnAgent
+
+  MCPServer <|-- ClinicBookingMCP
+  MCPServer <|-- HealthRecordsMCP
+  MCPServer <|-- HomeIoTMCP
+
+  AIAgent "1..*" --> "1" SafetyGateway : routesThrough >
+  SafetyGateway "1" --> "1..*" MCPServer : authorizes >
+  SafetyGateway "1" --> "0..*" ConfirmationToken : verifies >
+  SafetyGateway "1" --> "0..*" AuditLogEntry : appends >
+  SafeReturnAgent "1" --> "0..*" WanderingIncident : manages >
+  CareRecipient "1" -- "0..*" WanderingIncident
+}
+@enduml

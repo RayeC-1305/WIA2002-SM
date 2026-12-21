@@ -1,0 +1,40 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+
+participant "AIAgent" as Agent
+participant "SafetyGateway" as Gate
+participant "AuditLog\n(Hash-Chained)" as Audit
+participant "MCPServer" as MCP
+
+activate Agent
+Agent -> Gate : toolCallRequest(agentJwt, toolName, argsJson, confirmToken)
+activate Gate
+Gate -> Gate : 1. Verify Agent Auth (JWT / mTLS)
+Gate -> Gate : 2. Check Tool Allow-List for Agent Role
+Gate -> Gate : 3. Validate JSON Schema of Arguments
+Gate -> Gate : 4. Run Prompt-Injection & Payload Scan
+Gate -> Gate : 5. Check Household Consent Gate (PDPA)
+Gate -> Gate : 6. Verify High-Risk Confirmation Token (if required)
+
+alt All 6 Checks Pass
+  Gate -> Audit : 7. Append Hash-Chained AuditLogEntry (prevHash + action)
+  activate Audit
+  Audit --> Gate : logCommitted
+  deactivate Audit
+  Gate -> MCP : executeTool(toolName, argsJson)
+  activate MCP
+  MCP --> Gate : toolResponse
+  deactivate MCP
+  Gate --> Agent : 200 OK (toolResponse)
+else Any Check Fails
+  Gate -> Audit : 7. Log Blocked Attempt (reason, prevHash)
+  activate Audit
+  Audit --> Gate : logCommitted
+  deactivate Audit
+  Gate --> Agent : 403 Forbidden / Abort (policyViolation)
+end
+deactivate Gate
+deactivate Agent
+@enduml
