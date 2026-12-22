@@ -1,0 +1,67 @@
+@startuml
+mainframe sd UC03: Manage Consent (PDPA Amendment Act 2024 / Act A1727)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "Informal\nCaregiver" as CG
+boundary "Privacy & Consent\nSettings UI" as UI
+control "Consent\nController" as Ctrl
+entity "ConsentRecord\n(PostgreSQL 16)" as DB
+control "SafetyGateway\n(Check 5)" as Gate
+entity "AuditLog\n(Hash-Chained)" as Audit
+
+activate CG
+CG -> UI : openPrivacyAndConsentSettings()
+activate UI
+UI -> Ctrl : getActiveConsents(householdId)
+activate Ctrl
+Ctrl -> DB : fetchConsentRecords(householdId)
+activate DB
+DB --> Ctrl : consentScopes[]
+deactivate DB
+Ctrl --> UI : plainLanguagePdpaSummaries[]
+deactivate Ctrl
+UI --> CG : displayScopeToggles()
+
+alt Grant / Update scope (incl. Tier 3 volunteer pre-consent)
+  CG -> UI : toggleScope(scope, isGranted=true)
+  hnote over DB : Granted
+else Revoke existing scope immediately
+  CG -> UI : revokeScope(scope)
+  UI --> CG : warnAffectedFeatures()
+  hnote over DB : Revoked
+end
+
+CG -> UI : confirmConsentChange()
+UI -> Ctrl : updateConsentRecord(householdId, scope, isGranted)
+activate Ctrl
+Ctrl -> DB : upsertWithTimestamp(consentRecord)
+activate DB
+
+break Database write failure
+  DB --> Ctrl : writeError
+  Ctrl -> Ctrl : rollbackToConservativeState()
+  Ctrl --> UI : retryNotification()
+end
+
+DB --> Ctrl : committed
+deactivate DB
+Ctrl -> Gate : invalidateConsentCache(householdId)
+activate Gate
+Gate -> Audit : appendHashChainedEntry(consentChange)
+activate Audit
+Audit --> Gate : logCommitted
+deactivate Audit
+deactivate Gate
+Ctrl --> UI : consentUpdated(timestamp)
+deactivate Ctrl
+UI --> CG : displayConfirmation()
+deactivate UI
+deactivate CG
+@enduml

@@ -1,0 +1,59 @@
+@startuml
+mainframe sd UC05: Play Cognitive Game (<<extend>> UC04)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "Care Recipient\n(Elder)" as Elder
+boundary "Elder Tablet /\nSpeaker Voice UI" as UI
+control "CompanionAgent" as Comp
+boundary "HealthRecords\nMCP" as HealthMCP
+entity "CognitiveSession" as Sess
+
+activate Comp
+hnote over Comp : SelectingGame
+Comp -> HealthMCP : get_baseline(recipientId)
+activate HealthMCP
+HealthMCP --> Comp : baselineMean, stdDev, preferredLang
+deactivate HealthMCP
+Comp -> Comp : selectAdaptiveMicroGame(recall/orientation/naming)
+activate Comp #DBEAFE
+deactivate Comp
+
+loop 3 to 5 adaptive prompts
+  Comp -> UI : playGamePrompt(promptText, lang)
+  activate UI
+  UI --> Elder : speakPrompt()
+  Elder -> UI : verbalAnswer()
+  UI -> Comp : audioChunk + responseLatencyMs
+  deactivate UI
+
+  alt Elder says 'stop' or sounds fatigued
+    hnote over Comp : GracefullyStopped
+    Comp -> UI : playAppreciationMessage()
+    Comp -> Sess : savePartialGameResults()
+  else Distorted / unintelligible audio
+    Comp -> UI : repeatPromptOnceClearly()
+    opt Still unintelligible
+      Comp -> Sess : skipItemWithoutPenalty()
+    end
+  else Valid response captured
+    Comp -> Comp : scoreAccuracyAndHesitation() {<= 2.0s turn}
+    Comp -> UI : playEncouragingFeedback()
+    Comp -> Sess : appendGameResult(accuracy, latencyMs)
+  end
+end
+
+hnote over Sess : MergedIntoSession
+Comp -> HealthMCP : record_assessment(sessionId, combinedMetrics)
+activate HealthMCP
+HealthMCP --> Comp : assessmentId
+deactivate HealthMCP
+Comp ->] : returnToUC04Step6(AssessmentReady)
+deactivate Comp
+@enduml

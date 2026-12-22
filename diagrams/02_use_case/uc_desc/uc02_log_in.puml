@@ -1,0 +1,22 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1B365D
+}
+actor "Informal\nCaregiver" as Caregiver
+actor "Vetted Community\nVolunteer" as Volunteer
+actor "Memory Clinic\nClinician" as Clinician
+actor "System\nAdministrator" as Admin
+actor "Keycloak /\nMyDigital ID" as AuthSys <<system>>
+rectangle "INGAT Platform — Module 1" {
+  usecase "UC02: Log In\n(FR-02)" as UC02
+}
+Caregiver --> UC02
+Volunteer --> UC02
+Clinician --> UC02
+Admin --> UC02
+UC02 --> AuthSys
+@enduml

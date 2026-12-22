@@ -1,0 +1,55 @@
+@startuml
+mainframe sd UC13: Review Patient Report (Clinician Portal)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "Memory Clinic\nClinician" as Clin
+boundary "Next.js Clinician\nWeb Portal" as Portal
+control "SafetyGateway\n(Consent Check)" as Gate
+boundary "HealthRecords\nMCP" as HealthMCP
+boundary "ClinicBooking\nMCP" as ClinicMCP
+entity "AuditLog\n(Hash-Chained)" as Audit
+
+activate Clin
+Clin -> Portal : openClinicWorkspace()
+activate Portal
+Portal -> ClinicMCP : read clinic://appointments/{id}
+activate ClinicMCP
+ClinicMCP --> Portal : upcomingScreeningsWithReports[]
+deactivate ClinicMCP
+Portal --> Clin : listBookedPatients()
+
+Clin -> Portal : selectPatientReport(reportId)
+Portal -> Gate : checkConsent(patientId, "CLINIC_REPORT_SHARING")
+activate Gate
+
+break Caregiver revoked clinic-sharing consent
+  Gate -> Audit : logDeniedAccess(clinicianId, reportId)
+  Gate --> Portal : 403 ConsentRevoked
+  Portal --> Clin : hideData & promptRenewConsent()
+end
+
+Gate -> HealthMCP : read records://recipients/{id}/assessments
+activate HealthMCP
+HealthMCP --> Gate : longitudinalDriftData, adherence, incidents
+deactivate HealthMCP
+Gate -> Audit : logAuthorizedReview(clinicianId, reportId)
+Gate --> Portal : consentedReportBundle
+deactivate Gate
+
+alt External clinic EHR bridge online
+  Portal -> ClinicMCP : syncNotesToExternalEHR()
+else External EHR bridge offline
+  Portal --> Clin : displayReadOnlyEncryptedPdf()
+end
+
+Portal --> Clin : render30dDriftChartAndSummaries()
+deactivate Portal
+deactivate Clin
+@enduml

@@ -1,0 +1,62 @@
+@startuml
+mainframe sd Journey C: Daily Caregiver Co-pilot & Appointment Reschedule (Aina, Sunday)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "Informal\nCaregiver (Aina)" as CG
+boundary "Caregiver Mobile\nApp (Flutter)" as App
+control "CareCoordinator\nAgent" as Coord
+boundary "HealthRecords\nMCP" as HealthMCP
+boundary "ClinicBooking\nMCP" as ClinicMCP
+control "SafetyGateway\n(7-Check)" as Gate
+entity "ClinicAppointment" as Appt
+
+activate CG
+CG -> App : openWeeklyDashboard()
+activate App
+App -> HealthMCP : read records://recipients/{id}/assessments & medication-plan
+activate HealthMCP
+HealthMCP --> App : adherence=92%, sleep=stable, cognition=steady
+deactivate HealthMCP
+App --> CG : displayWeeklyCopilotDashboard()
+
+CG -> App : instruct("Reschedule Mum's check-up from Tue to Thu PM")
+App -> Coord : handleCaregiverInstruction(text)
+activate Coord
+hnote over Coord : FindingSlots
+Coord -> ClinicMCP : find_slots(clinic_type="MemoryClinic", day="Thu PM")
+activate ClinicMCP
+ClinicMCP --> Coord : slotOptions[2]
+deactivate ClinicMCP
+Coord --> App : presentTwoSlotOptions()
+App --> CG : showConfirmationCard(slot1, slot2)
+
+alt Caregiver confirms selected Thursday slot
+  CG -> App : confirmReschedule(selectedSlotId)
+  App -> Coord : ConfirmationToken (single-use)
+  Coord -> Gate : invoke(reschedule_appointment, apptId, newSlotId, token)
+  activate Gate
+  ref over Gate, ClinicMCP : SD Safety Gateway 7-Check Pipeline
+  Gate -> ClinicMCP : reschedule_appointment(apptId, newSlotId)
+  activate ClinicMCP
+  ClinicMCP --> Gate : updatedAppointment(confirmationId)
+  deactivate ClinicMCP
+  hnote over Appt : Rescheduled
+  Gate --> Coord : 200 OK (confirmationId)
+  deactivate Gate
+  Coord --> App : notify("Rescheduled to Thu PM. Ref: " + confirmationId)
+  App --> CG : updateFamilyCalendar()
+else Caregiver cancels instruction
+  CG -> App : cancelReschedule()
+  App --> CG : keepOriginalTuesdaySlot()
+end
+deactivate Coord
+deactivate App
+deactivate CG
+@enduml

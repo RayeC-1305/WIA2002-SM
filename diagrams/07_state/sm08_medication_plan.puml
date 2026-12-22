@@ -1,0 +1,25 @@
+@startuml
+title sm08: MedicationPlan State Machine
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Scheduled : createMedicationPlan(validCron)
+
+Scheduled --> Due : cronTimerTriggered()
+Due --> Reminded : sendGentleReminder()
+Reminded --> Taken : logAdherence(taken=true)
+Reminded --> Missed : logAdherence(taken=false) || gracePeriodElapsed
+Reminded --> Skipped : logAdherence(skipped=true, note)
+
+Taken --> Scheduled : nextScheduledDose
+Missed --> Scheduled : nextScheduledDose\n/ flagInWeeklyReport()
+Skipped --> Scheduled : nextScheduledDose
+
+Scheduled --> Archived : planEndedOrDeleted()
+Archived --> [*]
+@enduml

@@ -1,0 +1,70 @@
+@startuml
+mainframe sd UC07: Book Memory Screening (Book / Reschedule / Cancel)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+control "CareCoordinator\nAgent" as Coord
+boundary "ClinicBooking\nMCP" as ClinicMCP
+boundary "Caregiver Mobile\nApp" as App
+actor "Informal\nCaregiver" as CG
+control "SafetyGateway\n(7-Check)" as Gate
+boundary "HealthRecords\nMCP" as HealthMCP
+entity "ClinicAppointment" as Appt
+
+activate Coord
+hnote over Appt : Drafted
+Coord -> ClinicMCP : find_slots(clinic_type="MemoryClinic", near_postcode)
+activate ClinicMCP
+ClinicMCP --> Coord : availableSlots[]
+deactivate ClinicMCP
+
+Coord -> App : sendRecommendation(slots[], evidenceTrace)
+activate App
+hnote over Appt : AwaitingApproval
+App --> CG : displayApprovalCard() {24h TTL}
+
+ref over CG, Gate : SD-15 Confirm High-Risk Action (<<include>>)
+
+alt Approved within 24h -> ConfirmationToken issued
+  CG -> App : tapApprove(slotId)
+  App --> Coord : signedConfirmationToken
+  deactivate App
+
+  Coord -> Gate : invoke(book_appointment, slotId, token)
+  activate Gate
+  ref over Gate, ClinicMCP : SD Safety Gateway 7-Check Pipeline
+  alt All checks pass
+    Gate -> ClinicMCP : book_appointment(slotId, recipientId)
+    activate ClinicMCP
+    ClinicMCP --> Gate : bookingRefNo
+    deactivate ClinicMCP
+    hnote over Appt : Booked
+    Gate --> Coord : 200 OK (bookingRefNo)
+  else Slot taken or check failed
+    Gate --> Coord : 403 / ConflictError
+    Coord -> ClinicMCP : find_slots() (re-query)
+  end
+  deactivate Gate
+
+  Coord -> Gate : invoke(share_report_with_clinic, reportId, clinicId, token)
+  activate Gate
+  Gate -> HealthMCP : share_report_with_clinic(reportId, clinicId)
+  activate HealthMCP
+  HealthMCP --> Gate : secureReportUrl
+  deactivate HealthMCP
+  Gate --> Coord : 200 OK (reportShared)
+  deactivate Gate
+
+  Coord -> App : notify("Screening booked & report shared. Ref: " + refNo)
+else Declined or 24h expired
+  hnote over Appt : Expired
+  Coord -> Coord : logUnactionedRecommendation()
+end
+deactivate Coord
+@enduml

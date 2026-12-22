@@ -1,0 +1,43 @@
+@startuml
+title act UC11: Coordinate Search (4-Tier Escalation)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+|Safe-Return Agent|
+start
+:Tier 1: Play Calming Voice Prompt on INGAT Band;
+if (Elder Returns Inside?) then (Yes)
+  :Mark ElderLocated;
+else (No)
+  :Tier 2: Critical Push + Auto-Call Caregiver (<= 120s, NFR-01);
+  |Caregiver|
+  if (Acknowledges Within 5 Min?) then (Yes)
+    :Caregiver Locates Elder;
+  else (No - Timeout)
+    |Safety Gateway|
+    :Verify Pre-Consent & Rate Limit (UC15, SPD SR-07);
+    if (Pre-Consent Active?) then (No)
+      :Block alert_volunteers (403) & Prompt 999;
+      stop
+    endif
+    :Issue Ephemeral Scoped GPS Token;
+    |Safe-Return Agent|
+    :Tier 3: Dispatch Vetted Volunteers (1 km Radius);
+    |Volunteer|
+    :Accept Search & Locate Elder (UC12);
+    if (Unlocated After Escalation Window?) then (Yes)
+      |Safe-Return Agent|
+      :Tier 4: Generate PDRM Missing-Person PDF Dossier;
+      :Require Family Confirmation Before Release;
+    endif
+  endif
+endif
+
+|Safe-Return Agent|
+:Call close_incident(), Revoke GPS Tokens (SR-08);
+:Append Audit Hash & Publish IncidentClosed;
+stop
+@enduml

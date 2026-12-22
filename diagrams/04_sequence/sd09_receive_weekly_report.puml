@@ -1,0 +1,60 @@
+@startuml
+mainframe sd UC09: Receive Weekly Report
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+control "CareCoordinator\nAgent" as Coord
+boundary "HealthRecords\nMCP" as HealthMCP
+entity "WeeklyReport" as Rep
+boundary "Caregiver Mobile\nApp (UI)" as UI
+actor "Informal\nCaregiver" as CG
+
+[-> Coord : weeklyScheduleTriggered(Sunday 08:00)
+activate Coord
+hnote over Coord : AggregatingData
+Coord -> HealthMCP : generate_weekly_report(recipientId, weekStart)
+activate HealthMCP
+
+alt Zero check-ins recorded this week
+  HealthMCP --> Coord : partialReport("Insufficient cognitive data")
+else >= 1 check-in recorded
+  HealthMCP --> Coord : fullReport(scores, sleep, adherence, incidents)
+end
+deactivate HealthMCP
+
+Coord -> Coord : clinicalClaimsFilter(summaryText) [SR-06]
+activate Coord #DBEAFE
+deactivate Coord
+Coord -> Rep : persistWeeklyReport(summaryText, evidenceTrace)
+hnote over Rep : Generated
+Coord -> UI : sendPushNotification("Weekly Report Ready")
+activate UI
+UI --> CG : notifyReportAvailable()
+deactivate Coord
+
+CG -> UI : openWeeklyReport(reportId)
+UI -> HealthMCP : read records://recipients/{id}/assessments
+activate HealthMCP
+HealthMCP --> UI : reportPayload + trendCharts
+deactivate HealthMCP
+UI --> CG : displayReportDashboard()
+
+opt Caregiver exports PDF for clinic
+  CG -> UI : tapExportForClinic()
+  UI -> Rep : exportForClinic()
+  alt Export succeeds
+    Rep --> UI : signedPdfFile
+    UI --> CG : downloadClinicalPdf()
+  else PDF service unavailable
+    Rep --> UI : exportServiceError
+    UI --> CG : displayCachedErrorWithRetry()
+  end
+end
+deactivate UI
+@enduml

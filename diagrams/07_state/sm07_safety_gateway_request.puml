@@ -1,0 +1,34 @@
+@startuml
+title sm07: SafetyGateway Request State Machine (7-Check Pipeline)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Received : toolCallRequest()
+
+state PreExecutionChecks {
+  Received --> AuthChecked : Check 1 JWT/mTLS pass
+  AuthChecked --> AllowListChecked : Check 2 Allow-list pass
+  AllowListChecked --> SchemaChecked : Check 3 JSON Schema pass
+  SchemaChecked --> InjectionScanned : Check 4 No injection
+  InjectionScanned --> ConsentVerified : Check 5 PDPA consent ok
+  ConsentVerified --> TokenVerified : Check 6 HITL/pre-consent ok
+}
+
+Received --> Blocked : authFail (403)
+AuthChecked --> Blocked : toolOrKillSwitchFail (403)
+AllowListChecked --> Blocked : schemaFail (400)
+SchemaChecked --> Blocked : injectionDetected (403)
+InjectionScanned --> Blocked : consentRevoked (403)
+ConsentVerified --> Blocked : tokenInvalid (403)
+
+TokenVerified --> AuditedAndDispatched : Check 7 appendHash -> executeTool()
+Blocked --> BlockedLogged : Check 7 logBlockedAttempt(reason, prevHash)
+AuditedAndDispatched --> Completed : claimsFilterPass -> 200 OK
+BlockedLogged --> [*]
+Completed --> [*]
+@enduml

@@ -1,0 +1,64 @@
+@startuml
+mainframe sd UC08: Manage Medication (Adaptive Adherence Tracking)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "Informal\nCaregiver" as CG
+boundary "Medication Mgr\nUI (Flutter)" as UI
+control "CareCoordinator\nAgent" as Coord
+boundary "HealthRecords\nMCP" as HealthMCP
+entity "MedicationPlan" as Plan
+
+activate CG
+CG -> UI : createOrEditMedPlan(drugName, dosage, cron)
+activate UI
+UI -> Coord : submitMedicationPlan(plan)
+activate Coord
+Coord -> Coord : validateCronSyntax()
+
+break Invalid schedule syntax
+  Coord --> UI : invalidCronError()
+  UI --> CG : promptValidTimeSelection()
+end
+
+Coord -> Plan : savePlan(status="Scheduled")
+hnote over Plan : Scheduled
+Coord --> UI : planSaved()
+deactivate Coord
+deactivate UI
+
+[-> Coord : medicationTimerTriggered(planId)
+activate Coord
+hnote over Plan : Due
+Coord -> HealthMCP : get_medication_plan(recipientId)
+activate HealthMCP
+HealthMCP --> Coord : activeDosageAndWindow
+deactivate HealthMCP
+Coord -> UI : sendGentleReminder(drugName, dosage)
+activate UI
+UI --> CG : displayReminder()
+
+alt Dose taken
+  CG -> UI : confirmTaken()
+  UI -> Coord : logMedicationEvent(taken=true)
+  Coord -> HealthMCP : log_medication_event(recipientId, medId, "taken")
+  hnote over Plan : Taken
+else Dose missed or skipped
+  CG -> UI : markMissedOrSkipped(note)
+  UI -> Coord : logMedicationEvent(taken=false, note)
+  Coord -> HealthMCP : log_medication_event(recipientId, medId, "missed")
+  hnote over Plan : Missed
+end
+
+HealthMCP --> Coord : updated7dAdherencePct
+Coord --> UI : refreshComplianceStats()
+deactivate UI
+deactivate Coord
+deactivate CG
+@enduml

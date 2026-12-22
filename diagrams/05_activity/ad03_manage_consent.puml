@@ -1,0 +1,39 @@
+@startuml
+title act UC03: Manage Consent (PDPA Act A1727)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+|Informal Caregiver|
+start
+:Open Privacy & Consent Settings;
+
+|INGAT System|
+:Load Active ConsentRecords & Plain-Language Summaries;
+
+|Informal Caregiver|
+if (Action?) then (Grant / Update Scope)
+  :Toggle Consent Scope ON (incl. Tier 3 Pre-Consent);
+else (Revoke Scope)
+  :Toggle Consent Scope OFF;
+  |INGAT System|
+  :Display Affected Features Warning;
+endif
+
+|Informal Caregiver|
+:Confirm Consent Change;
+
+|INGAT System|
+:Persist ConsentRecord with Timestamp;
+if (DB Write Successful?) then (No)
+  :Rollback to Conservative State & Prompt Retry;
+  stop
+else (Yes)
+  :Invalidate SafetyGateway Check 5 Cache;
+  :Append Hash-Chained AuditLogEntry;
+  :Display Updated Confirmation;
+  stop
+endif
+@enduml

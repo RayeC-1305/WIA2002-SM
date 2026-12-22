@@ -1,0 +1,74 @@
+@startuml
+mainframe sd UC01: Register Household
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "Informal\nCaregiver" as CG
+boundary "Flutter Mobile\nApp (UI)" as UI
+control "Onboarding\nController" as Ctrl
+entity "Household &\nIoTDevice DB" as DB
+boundary "RPi 5 Edge\nHub" as Edge
+entity "DigitalTwin\nModel" as DT
+
+hnote over UI : Idle
+activate CG
+CG -> UI : openRegisterHousehold()
+hnote over UI : Prompting Input
+UI --> CG : displayRegistrationForm()
+CG -> UI : submitHouseholdAndElder(address, radiusM, dob, lang)
+activate UI
+UI -> Ctrl : validateAndCreateHousehold(payload)
+activate Ctrl
+hnote over Ctrl : Validating
+Ctrl -> DB : checkDuplicateContact(email, phone)
+activate DB
+DB --> Ctrl : contactStatus
+deactivate DB
+
+break Duplicate email/phone or invalid address
+  Ctrl --> UI : validationError(fields)
+  hnote over UI : Error
+  UI --> CG : highlightInvalidFields()
+end
+
+Ctrl -> DB : saveHouseholdAndMembers()
+activate DB
+DB --> Ctrl : householdId, recipientId
+deactivate DB
+hnote over Ctrl : PairingDevices
+
+opt Scan optional sensors or mandatory only
+  loop For each QR/BLE sensor ID (Door, BedMat, PIR, Band)
+    CG -> UI : scanDeviceQR(deviceId)
+    UI -> Edge : pairSensorAndIssueX509(deviceId, householdId)
+    activate Edge
+    alt Pairing succeeds
+      Edge --> UI : deviceCertFingerprint
+      UI -> Ctrl : registerIoTDevice(deviceId, cert)
+      Ctrl -> DB : saveIoTDevice(status="ONLINE")
+    else Pairing timeout
+      Edge --> UI : pairingTimeoutError
+      UI --> CG : offerRetryOrManualEntry()
+    end
+    deactivate Edge
+  end
+end
+
+Ctrl -> DT : initBaselineModel(recipientId, windowWeeks=4)
+activate DT
+hnote over DT : BaselineInit
+DT --> Ctrl : modelId
+deactivate DT
+Ctrl --> UI : registrationComplete(householdId)
+deactivate Ctrl
+hnote over UI : RedirectToConsent
+UI --> CG : navigateToUC03ManageConsent()
+deactivate UI
+deactivate CG
+@enduml

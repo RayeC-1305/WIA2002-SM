@@ -1,0 +1,34 @@
+@startuml
+title act UC08: Manage Medication
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+|Caregiver|
+start
+:Open Medication Manager (Flutter App);
+:Create or Edit MedicationPlan (Drug, Dose, Cron);
+
+|INGAT System|
+if (Valid Cron Schedule Syntax?) then (No)
+  :Reject Submission & Prompt Valid Time;
+  stop
+endif
+:Persist MedicationPlan in PostgreSQL 16;
+:Wait Until Scheduled Dose Time;
+:Send Gentle Reminder Notification;
+
+|Caregiver|
+if (Dose Taken?) then (Yes)
+  :Log Adherence (taken=true);
+else (No - Missed / Skipped)
+  :Log Adherence (taken=false + Optional Note);
+endif
+
+|Care Coordinator Agent|
+:Call log_medication_event() & Update 7-Day Adherence %;
+:Include Compliance Stats in WeeklyReport (UC09);
+stop
+@enduml

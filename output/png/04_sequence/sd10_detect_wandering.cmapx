@@ -1,0 +1,7 @@
+<map id="sd10_detect_wandering_map" name="sd10_detect_wandering_map">
+<area shape="rect" id="id1" href="Cloud" title="Cloud" alt="" coords="647,1233,719,1259"/>
+<area shape="rect" id="id2" href="Multi-sensor" title="Multi-sensor" alt="" coords="208,419,392,446"/>
+<area shape="rect" id="id3" href="anomalyScore" title="anomalyScore" alt="" coords="1389,1792,1665,1818"/>
+<area shape="rect" id="id4" href="anomalyScore" title="anomalyScore" alt="" coords="1243,1981,1641,2007"/>
+<area shape="rect" id="id5" href="Internet" title="Internet" alt="" coords="794,823,1292,849"/>
+</map>

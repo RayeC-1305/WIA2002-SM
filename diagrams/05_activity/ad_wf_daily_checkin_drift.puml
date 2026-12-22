@@ -1,0 +1,68 @@
+@startuml
+title act Workflow: Daily Check-in & Cognitive Drift Referral (End-to-End)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+|Elder|
+start
+:Respond to Daily Voice Check-in\n(Tablet / Smart Speaker, BM/EN/ZH/TA);
+
+|Companion Agent|
+:Transcribe (faster-whisper) & Extract\nAcoustic Features (Praat, librosa);
+:Run SR-10 Risk-Phrase Classifier;
+if (RiskPhraseDetected?\n(Self-harm / Distress - SR-10)) then (Yes)
+  :Halt Standard Check-in Immediately;
+  :Display Emergency Hotlines;
+  :Publish RiskPhraseDetected Event;
+  |Caregiver|
+  :Receive Immediate Crisis Alert\n& Emergency Contact Prompt;
+  stop
+else (No)
+  |Companion Agent|
+  :Reply (<= 2.0s SLA, NFR-02) & Optional\nCognitive Game (UC05);
+  :Record Assessment (24h Audio Purge)\n& Publish AssessmentReady Event;
+endif
+
+|Care Coordinator Agent|
+:Fetch 4-Week Rolling Trend vs\n8-Week Personal Baseline;
+fork
+  :Verify Medication Adherence;
+fork again
+  :Verify Sleep Telemetry;
+end fork
+if (Significant Cognitive Drift?) then (No)
+  :Update Weekly Report Only;
+  stop
+else (Yes)
+  if (Nocturnal Restlessness Up?) then (Yes)
+    :Publish WanderingRiskRaised\n(Contracts Geofence);
+  endif
+  :Find Available Memory Clinic Slots;
+  :Send Booking & Report-Share\nApproval Request to Caregiver;
+endif
+
+|Caregiver|
+if (Caregiver Approves\nwithin 24 Hours?) then (No - Expired)
+  |Care Coordinator Agent|
+  :Expire Pending Request &\nLog Unactioned Recommendation;
+  stop
+else (Yes - Approved)
+  |Caregiver|
+  :Issue Signed ConfirmationToken;
+endif
+
+|Safety Gateway|
+:Run 7-Check Safety Pipeline;
+if (All Checks Pass?) then (No)
+  :Block Execution & Log Audit (403);
+  stop
+else (Yes)
+  :Execute Clinic Booking &\nShare Clinical Report;
+  |Caregiver|
+  :Receive Booking Confirmation\n& Calendar Reminder;
+  stop
+endif
+@enduml

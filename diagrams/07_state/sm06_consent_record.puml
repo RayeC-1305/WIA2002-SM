@@ -1,0 +1,21 @@
+@startuml
+title sm06: ConsentRecord State Machine (PDPA Act A1727)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> NotGranted : householdCreated
+
+NotGranted --> Active : caregiverGrants(scope)\n/ logAudit()
+Active --> Active : caregiverUpdatesExpiry()
+Active --> Revoked : caregiverRevokes()\n/ invalidateCheck5Cache(), logAudit()
+Active --> Expired : now > expiresAt
+
+Revoked --> Active : caregiverReGrants(scope)
+Expired --> Active : caregiverRenews(scope)
+Revoked --> Erased : pdpaErasureRequest()
+@enduml

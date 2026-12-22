@@ -1,0 +1,22 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1B365D
+}
+skinparam note {
+  BackgroundColor #FEF9C3
+  BorderColor #CA8A04
+  FontSize 10
+}
+actor "Informal\nCaregiver" as Caregiver
+rectangle "INGAT Platform — Module 3" {
+  usecase "UC06: Analyse Cognitive Trend\n(FR-06)" as UC06
+  usecase "UC07: Book Memory Screening\n(FR-07)" as UC07
+  note right of UC06 : CareCoordinatorAgent\n8-wk baseline z-score\n4-wk rolling mean (30d)
+}
+Caregiver --> UC06
+UC07 .> UC06 : <<extend>>
+@enduml

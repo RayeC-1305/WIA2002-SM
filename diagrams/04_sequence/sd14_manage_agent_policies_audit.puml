@@ -1,0 +1,62 @@
+@startuml
+mainframe sd UC14: Manage Agent Policies & Audit Chain
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "System\nAdministrator" as Admin
+boundary "Next.js Admin\nGovernance Portal" as Portal
+control "SafetyGateway\n(Policy Engine)" as Gate
+entity "Policy Config\nStore" as PolicyDB
+entity "AuditLog\n(Hash-Chained)" as Audit
+
+activate Admin
+Admin -> Portal : openGovernanceDashboard()
+activate Portal
+Portal -> Gate : fetchGatewayTelemetry()
+activate Gate
+Gate --> Portal : permittedVsBlocked403Stats
+deactivate Gate
+Portal --> Admin : displayTelemetry()
+
+opt Update tool allow-list / rate limit / agent kill-switch
+  Admin -> Portal : submitUpdatePolicy(policyJson)
+  Portal -> Gate : updatePolicy(policyJson)
+  activate Gate
+  Gate -> Gate : validatePolicySchema()
+  alt Valid policy schema
+    Gate -> PolicyDB : commitActivePolicy(policyJson)
+    Gate -> Audit : appendAdminAudit("policyUpdated")
+    Gate --> Portal : policyEnforcedLive
+  else Malformed policyJson
+    Gate --> Portal : 400 SchemaError (retain last valid)
+  end
+  deactivate Gate
+end
+
+Admin -> Portal : clickVerifyAuditChain()
+Portal -> Audit : verifyAuditChain()
+activate Audit
+Audit -> Audit : recomputeSequentialSha256(prevHash -> currentHash)
+activate Audit #DBEAFE
+deactivate Audit
+
+alt All hashes valid
+  hnote over Audit : ChainIntact
+  Audit --> Portal : verificationPass(entryCount)
+  Portal --> Admin : displayIntegrityGreen()
+else Hash mismatch detected — Tamper Event!
+  hnote over Audit : TamperAlert
+  Audit --> Portal : hashMismatch(entryId)
+  Portal -> Gate : lockLogSegment & triggerForensicExport()
+  Portal --> Admin : raiseSeverityAlert + 72hBreachRunbook()
+end
+deactivate Audit
+deactivate Portal
+deactivate Admin
+@enduml

@@ -1,0 +1,33 @@
+@startuml
+title iod Module 2 & 3: Voice Companion, Drift Detection & Clinic Referral Overview
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+start
+:<<ref>>\n**SD-04: Conduct Daily Check-in**\n(BM/EN/ZH/TA, <= 2.0s NFR-02);
+
+if (SR-10 RiskPhraseDetected?) then ([Yes - Crisis Halt])
+  :Immediate Crisis Alert\n-> Caregiver & Emergency Hotlines;
+  stop
+else ([No - Nominal])
+  if (Elder Accepts Game?) then ([Yes])
+    :<<ref>>\n**SD-05: Play Cognitive Game**\n(Adaptive Micro-Game);
+  else ([No])
+  endif
+  :<<ref>>\n**SD-06: Analyse Cognitive Trend**\n(4-wk Rolling vs 8-wk Baseline);
+  if (Significant Drift Detected?) then ([Yes])
+    if (Nocturnal Restlessness Up?) then ([Yes])
+      :Publish **WanderingRiskRaised**\n-> SafeReturnAgent;
+    else ([No])
+    endif
+    :<<ref>>\n**SD-07: Book Memory Screening**\n(includes **SD-15** & **7-Check Gate**);
+    :<<ref>>\n**SD-13: Review Patient Report**\n(Clinician Portal, Consent-Gated);
+  else ([No])
+    :<<ref>>\n**SD-09: Receive Weekly Report**\n(Summary Digest Only);
+  endif
+endif
+stop
+@enduml

@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1B365D
+}
+actor "Informal\nCaregiver" as Caregiver
+rectangle "INGAT Platform — Module 4" {
+  usecase "UC07: Book Memory Screening" as UC07
+  usecase "UC11: Coordinate Search" as UC11
+  usecase "UC15: Confirm High-Risk Action\n(FR-15 / 24h Token or Pre-Consent)" as UC15
+}
+Caregiver --> UC15
+UC07 ..> UC15 : <<include>>
+UC11 ..> UC15 : <<include>>
+@enduml

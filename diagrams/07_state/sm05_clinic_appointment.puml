@@ -1,0 +1,28 @@
+@startuml
+title sm05: ClinicAppointment State Machine
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Drafted : find_slots() after drift alert
+
+Drafted --> AwaitingApproval : sendApprovalCard()
+AwaitingApproval --> Expired : timeout(24h) || declined
+AwaitingApproval --> Booked : book_appointment(validToken)
+
+Booked --> Rescheduled : reschedule_appointment(validToken)\n[Journey C]
+Rescheduled --> Rescheduled : reschedule_appointment(validToken)
+Booked --> Cancelled : cancel_appointment(validToken)
+Rescheduled --> Cancelled : cancel_appointment(validToken)
+
+Booked --> Completed : clinicianReviewsReport (UC13)
+Rescheduled --> Completed : clinicianReviewsReport (UC13)
+
+Expired --> [*]
+Cancelled --> [*]
+Completed --> [*]
+@enduml

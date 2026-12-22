@@ -1,0 +1,45 @@
+@startuml
+title act UC01: Register Household
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+skinparam SwimlaneBorderColor #475569
+
+|Caregiver|
+start
+:Open Register Household Workflow;
+:Enter Household, Geofence & Elder Details;
+
+|INGAT System|
+repeat
+  :Validate Fields & Check Duplicate Email/Phone;
+  if (Data Valid?) then (No)
+    :Highlight Invalid Fields;
+    |Caregiver|
+    :Correct & Resubmit Details;
+    |INGAT System|
+  endif
+repeat while (Data Valid?) is (No)
+:Create Household, Caregiver & Elder Records;
+
+|Caregiver|
+if (Pair Optional Sensors Too?) then (Yes)
+  :Scan QR/BLE for Door, BedMat, PIR & INGAT Band;
+else (No - Minimum Only)
+  :Scan Door Sensor & INGAT Band Only;
+endif
+
+|RPi 5 Edge Hub|
+:Pair Devices & Issue X.509 Certificates;
+if (Pairing Succeeded?) then (No - Timeout)
+  :Log Error & Prompt Retry / Manual ID;
+  stop
+else (Yes)
+  |INGAT System|
+  :Save IoTDevices & Init 4-Week DigitalTwinModel;
+  :Navigate Caregiver to UC03 Manage Consent;
+  stop
+endif
+@enduml

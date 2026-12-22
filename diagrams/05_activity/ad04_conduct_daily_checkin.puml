@@ -1,0 +1,47 @@
+@startuml
+title act UC04: Conduct Daily Check-in
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+|Companion Agent|
+start
+:Scheduled Trigger (9:00 AM) or "Hai INGAT";
+:Call start_session() & Play Greeting (BM/EN/ZH/TA);
+
+|Elder|
+:Respond Verbally (Tablet / Smart Speaker);
+
+|Companion Agent|
+if (Voice Response Captured?) then (No - 2 Prompts Missed)
+  :Log Missed Session & Reschedule Reminder;
+  stop
+endif
+:Transcribe (faster-whisper) & Extract Features (Praat/librosa);
+:Run SR-10 Risk-Phrase Classifier;
+if (RiskPhraseDetected?) then (Yes)
+  :Halt Standard Check-in Immediately;
+  :Display Emergency Hotlines on Tablet;
+  :Publish RiskPhraseDetected Event;
+  |Caregiver|
+  :Receive Immediate Crisis Alert;
+  stop
+endif
+
+|Companion Agent|
+:Generate Empathetic Reply + Claims Filter (SR-06);
+:Stream TTS Reply (<= 2.0s SLA, NFR-02);
+
+|Elder|
+if (Play Optional Cognitive Game?) then (Yes)
+  |Companion Agent|
+  :Execute UC05 Adaptive Micro-Game;
+endif
+
+|Companion Agent|
+:Call record_assessment() (Raw Audio Purge <= 24h);
+:Publish AssessmentReady Event to Redis Streams;
+stop
+@enduml

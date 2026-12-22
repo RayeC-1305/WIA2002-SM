@@ -1,0 +1,30 @@
+@startuml
+title td06: SR-10 Risk-Phrase Crisis Interrupt Latency
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+robust "Companion Agent" as COMP
+robust "Elder Tablet UI" as UI
+robust "Caregiver App" as CG
+
+@0
+COMP is Listening
+UI is NormalCheckIn
+CG is Idle
+
+@2
+COMP is ClassifyingSR10
+
+@3
+COMP is CrisisHalted
+UI is ShowingHotlines
+
+@5
+CG is CrisisAlertActive
+
+@10
+CG is CallingEmergency
+
+COMP@2 <-> @3 : RiskPhraseDetected halt
+CG@3 <-> @5 : Immediate crisis push
+@enduml

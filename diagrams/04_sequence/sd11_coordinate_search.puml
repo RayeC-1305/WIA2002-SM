@@ -1,0 +1,78 @@
+@startuml
+mainframe sd UC11: Coordinate Search (4-Tier Escalation — NFR-01 <= 120s)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+control "SafeReturnAgent" as Safe
+boundary "HomeIoTMCP" as IoTMCP
+control "SafetyGateway\n(7-Check)" as Gate
+entity "Wandering\nIncident" as Inc
+entity "RedisEventBus" as Bus
+actor "INGAT Band\n(Elder)" as Band <<system>>
+actor "Informal\nCaregiver" as CG
+actor "Vetted\nVolunteer" as Vol
+actor "PDRM / 999" as Police <<system>>
+
+activate Safe
+hnote over Inc : Tier1_VoicePrompt
+Safe -> IoTMCP : play_audio(bandId, "Please return home", lang)
+activate IoTMCP
+IoTMCP -> Band : streamCalmingPrompt()
+deactivate IoTMCP
+
+alt Elder returns inside after voice prompt
+  hnote over Inc : ElderLocated
+else Elder remains outside
+  hnote over Inc : Tier2_FamilyAlerted
+  Safe -> IoTMCP : notify_caregiver(criticalPush + autoCall)
+  activate IoTMCP
+  IoTMCP -> CG : deliverCriticalAlert(liveLocation)
+  note right of CG : {t_exit..t_alert <= 120s (NFR-01, O3)}
+  deactivate IoTMCP
+
+  alt Caregiver acknowledges within 5 min
+    CG -> IoTMCP : acknowledgeAlert(incidentId)
+    IoTMCP --> Safe : caregiverHandling
+  else No ack after T_alert + 5 min
+    ref over Safe, Gate : SD-15 Confirm High-Risk Action (Pre-Consent)
+    Safe -> Gate : invoke(alert_volunteers, incidentId, radius=1km)
+    activate Gate
+    ref over Gate, IoTMCP : SD Safety Gateway 7-Check Pipeline
+    alt Pre-consent valid & rate limit OK (SPD SR-07)
+      hnote over Inc : Tier3_VolunteersDispatched
+      Gate -> IoTMCP : alert_volunteers(incidentId, scopedGpsToken)
+      IoTMCP -> Vol : dispatchSearchAlert(area, photo, ephemeralGPS)
+      ref over Vol, IoTMCP : SD-12 Respond to Search Request
+    else Pre-consent missing/revoked
+      Gate --> Safe : 403 Forbidden (ConsentBlocked)
+      Safe -> CG : retryAutoCall + promptDial999()
+    end
+    deactivate Gate
+
+    opt Elder unlocated after escalation window
+      hnote over Inc : Tier4_PoliceDossierGenerated
+      Safe -> Gate : invoke(create_police_report_pack, incidentId, confirmToken)
+      activate Gate
+      Gate -> IoTMCP : create_police_report_pack(incidentId)
+      IoTMCP -> Police : transmitMissingPersonPdf(familyConfirmed)
+      deactivate Gate
+    end
+  end
+end
+
+hnote over Inc : ElderLocated
+Safe -> IoTMCP : close_incident(incidentId, "recovered")
+activate IoTMCP
+IoTMCP -> IoTMCP : revokeScopedGpsTokens() [SR-08]
+IoTMCP --> CG : notify("Elder safely located. Incident closed.")
+deactivate IoTMCP
+hnote over Inc : Closed
+Safe -> Bus : publish(IncidentClosed, incidentId, outcome)
+deactivate Safe
+@enduml

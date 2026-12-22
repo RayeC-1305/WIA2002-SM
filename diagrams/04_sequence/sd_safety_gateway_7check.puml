@@ -1,0 +1,66 @@
+@startuml
+mainframe sd Safety Gateway: 7-Check Zero-Trust Pipeline (All MCP Tool Calls)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+control "AIAgent" as Agent
+control "SafetyGateway" as Gate
+entity "ConsentRecord\n(PDPA Act A1727)" as Consent
+entity "Confirmation\nToken Store" as TokenDB
+entity "AuditLog\n(SHA-256 Chain)" as Audit
+boundary "MCPServer" as MCP
+
+activate Agent
+Agent -> Gate : toolCallRequest(agentJwt, toolName, argsJson, confirmToken)
+activate Gate
+hnote over Gate : ValidatingRequest
+
+Gate -> Gate : 1. Verify Agent Auth (JWT / mTLS / OAuth 2.1 scope) [SR-01]
+Gate -> Gate : 2. Check Tool Allow-List & Kill-Switch for Role [SR-02]
+Gate -> Gate : 3. Validate JSON Schema of Arguments [SR-03]
+Gate -> Gate : 4. Run Prompt-Injection & Payload Scan [SR-04]
+
+Gate -> Consent : 5. Check Household Consent Gate (PDPA) [SR-05]
+activate Consent
+Consent --> Gate : consentActive (true/false)
+deactivate Consent
+
+opt High-risk tool (Risk Level H)
+  Gate -> TokenDB : 6. Verify Single-Use ConfirmationToken / Pre-Consent [SR-06]
+  activate TokenDB
+  TokenDB --> Gate : tokenValid (true/false)
+  deactivate TokenDB
+end
+
+alt All Checks 1..6 Pass
+  hnote over Gate : Authorized
+  Gate -> Audit : 7. Append Hash-Chained AuditLogEntry (prevHash + argsHash) [SR-07]
+  activate Audit
+  Audit --> Gate : logCommitted
+  deactivate Audit
+
+  Gate -> MCP : executeTool(toolName, argsJson) [JSON-RPC over mTLS]
+  activate MCP
+  MCP --> Gate : toolResponse
+  deactivate MCP
+  Gate -> Gate : Post-filter Clinical Boundary Claims [SPD SR-06]
+  activate Gate #DBEAFE
+  deactivate Gate
+  Gate --> Agent : 200 OK (toolResponse)
+else Any Check 1..6 Fails
+  hnote over Gate : Blocked
+  Gate -> Audit : 7. Log Blocked Attempt (reason, prevHash) [SR-07]
+  activate Audit
+  Audit --> Gate : logCommitted
+  deactivate Audit
+  Gate --> Agent : 403 Forbidden / Abort (policyViolation)
+end
+deactivate Gate
+deactivate Agent
+@enduml

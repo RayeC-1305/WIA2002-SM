@@ -1,0 +1,130 @@
+@startuml
+title Class Diagram (1/4) — Users, Household & Consent Package
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1B365D
+  HeaderBackgroundColor #EDF2F8
+}
+
+abstract class User <<entity>> {
+  - userId: UUID
+  - fullName: String
+  - email: String
+  - phone: String
+  - role: UserRole
+  - myDigitalIdLinked: Boolean
+  + login(oidcToken: String): Boolean
+  + updateProfile(data: JSON): void
+  + requestDataExport(): JSON
+}
+
+class Caregiver <<entity>> {
+  - relationship: String
+  - emergencyPriority: Int
+  + registerHousehold(data: JSON): Household
+  + approveAction(tokenId: String): ConfirmationToken
+  + rejectAction(requestId: String): void
+  + manageConsent(scope: ConsentScope, granted: Boolean): void
+  + requestReschedule(apptId: String, window: String): void
+}
+
+class CareRecipient <<entity>> {
+  - dob: Date
+  - preferredLanguage: Language
+  - baselineMean: Float
+  - baselineStdDev: Float
+  - physicalDescription: String
+  + completeCheckIn(): CognitiveSession
+  + triggerPanic(): void
+}
+
+class Volunteer <<entity>> {
+  - isVetted: Boolean
+  - vettedAt: DateTime
+  - currentGeoHash: String
+  + acceptSearch(incidentId: String): void
+  + declineSearch(incidentId: String): void
+  + confirmElderFound(incidentId: String): void
+}
+
+class Clinician <<entity>> {
+  - mmcNumber: String
+  - clinicName: String
+  - specialty: String
+  + reviewReport(reportId: String): void
+  + recordScreeningOutcome(patientId: String, note: String): void
+}
+
+class Admin <<entity>> {
+  - adminLevel: Int
+  + updatePolicy(policyJson: String): Boolean
+  + suspendAgent(agentId: String): void
+  + verifyAuditChain(): Boolean
+  + triggerBreachRunbook(incidentId: String): void
+}
+
+class Household <<entity>> {
+  - householdId: UUID
+  - address: String
+  - postcode: String
+  - geofenceLat: Double
+  - geofenceLng: Double
+  - geofenceRadiusM: Float
+  + addMember(user: User): void
+  + updateGeofence(radiusM: Float): void
+}
+
+class ConsentRecord <<entity>> {
+  - consentId: UUID
+  - scope: ConsentScope
+  - isGranted: Boolean
+  - grantorId: UUID
+  - updatedAt: DateTime
+  - expiresAt: DateTime
+  + grant(): void
+  + revoke(): void
+  + isActive(): Boolean
+}
+
+enum UserRole {
+  CAREGIVER
+  CARE_RECIPIENT
+  VOLUNTEER
+  CLINICIAN
+  ADMIN
+}
+
+enum Language {
+  BM
+  EN
+  ZH
+  TA
+}
+
+enum ConsentScope {
+  VOICE_RECORDING
+  COGNITIVE_ANALYTICS
+  CLINIC_REPORT_SHARING
+  VOLUNTEER_GPS_EMERGENCY
+  POLICE_DOSSIER_RELEASE
+}
+
+User <|-- Caregiver
+User <|-- CareRecipient
+User <|-- Volunteer
+User <|-- Clinician
+User <|-- Admin
+
+Household "1" *-- "1..*" Caregiver : includes >
+Household "1" *-- "1" CareRecipient : protects >
+Caregiver "1" -- "0..*" ConsentRecord : manages >
+Household "1" -- "0..*" ConsentRecord : governs >
+
+User ..> UserRole
+CareRecipient ..> Language
+ConsentRecord ..> ConsentScope
+@enduml

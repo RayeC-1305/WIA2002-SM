@@ -1,0 +1,28 @@
+@startuml
+title sm04: IoTDevice & INGAT Band State Machine
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Pairing : poweredInPairingMode
+
+Pairing --> Online : qrBlePaired && x509Issued
+Pairing --> Fault : pairingTimeout
+
+Online --> LowBattery : batteryPct < 15%\n[warnCaregiver]
+LowBattery --> Online : chargedOrBatteryReplaced
+
+Online --> OfflineLocalMode : cloudUnreachable\n/ edgeRules + LTE-M fallback
+OfflineLocalMode --> Online : connectivityRestored
+
+Online --> GeofenceBreach : exitDetected(band)
+GeofenceBreach --> Online : elderReturnedInside
+
+Online --> Fault : signatureInvalid || hardwareError
+LowBattery --> Fault : batteryDepleted
+Fault --> Pairing : adminRePairsDevice()
+@enduml

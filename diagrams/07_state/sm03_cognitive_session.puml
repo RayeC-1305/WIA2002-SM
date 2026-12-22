@@ -1,0 +1,31 @@
+@startuml
+title sm03: CognitiveSession State Machine (Daily Check-in & SR-10)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Scheduled : dailyTimer OR "Hai INGAT"
+
+Scheduled --> Greeting : start_session()
+Greeting --> Listening : promptPlayed(lang)
+Listening --> Missed : noVoiceAfter2Prompts
+Listening --> ProcessingSpeech : audioStreamEnded\n[t = 0..3000ms]
+
+ProcessingSpeech --> CrisisHalted : SR-10 RiskPhraseDetected\n/ haltAndAlertCaregiver()
+ProcessingSpeech --> Replying : riskFlag == false\n/ reply <= 2.0s (NFR-02)
+
+Replying --> PlayingGame : elderAcceptsGame (UC05)
+Replying --> RecordingAssessment : elderDeclinesGame
+PlayingGame --> RecordingAssessment : promptsDone OR elderSaysStop
+
+RecordingAssessment --> Completed : record_assessment()\n/ publish(AssessmentReady), schedulePurge(24h)
+Completed --> AudioPurged : elapsed == 24h\n/ deleteRawAudioKeepHash() (PDPA Act A1727)
+
+Missed --> [*]
+CrisisHalted --> [*]
+AudioPurged --> [*]
+@enduml

@@ -1,0 +1,71 @@
+@startuml
+mainframe sd UC04: Conduct Daily Check-in (NFR-02 <= 2.0s & SR-10)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "Care Recipient\n(Elder)" as Elder
+boundary "Elder Tablet /\nSpeaker Voice UI" as UI
+control "CompanionAgent" as Comp
+control "Speech & Risk\nPipeline" as ASR
+boundary "HealthRecords\nMCP" as HealthMCP
+entity "RedisEventBus" as Bus
+actor "Informal\nCaregiver" as CG
+
+[-> Comp : scheduledTrigger(9:00AM) OR wakePhrase("Hai INGAT")
+activate Comp
+hnote over Comp : Initiating
+Comp -> HealthMCP : start_session(recipientId, "daily_checkin")
+activate HealthMCP
+HealthMCP --> Comp : sessionId, prompts[lang]
+deactivate HealthMCP
+Comp -> UI : playGreeting(lang="BM/EN/ZH/TA")
+activate UI
+UI --> Elder : speakGreeting()
+hnote over UI : Listening
+
+Elder -> UI : spokenResponse() [t0: 0..3000ms]
+activate Elder
+UI -> Comp : streamAudio(rawAudio)
+deactivate Elder
+Comp -> ASR : transcribeAndClassify(faster-whisper, Praat, librosa)
+activate ASR
+hnote over ASR : Processing
+ASR --> Comp : transcript, acousticFeatures, riskPhraseFlag
+deactivate ASR
+
+break SR-10 RiskPhraseDetected (self-harm / severe pain / fall)
+  hnote over Comp : CrisisHalt
+  Comp -> UI : displayEmergencyHotlines()
+  Comp -> Bus : publish(RiskPhraseDetected, elderId, snippet)
+  activate Bus
+  Bus -> CG : deliverImmediateCrisisAlert()
+  deactivate Bus
+end
+
+Comp -> Comp : generateEmpatheticReply() + clinicalClaimsFilter (SR-06)
+activate Comp #DBEAFE
+deactivate Comp
+Comp -> UI : streamTtsReply()
+note right of UI : {t_end_speech..t_play <= 2.0s (NFR-02)}
+UI --> Elder : playWarmReply()
+deactivate UI
+
+opt Elder agrees to play cognitive game
+  ref over Elder, Comp : SD-05 Play Cognitive Game (<<extend>>)
+end
+
+Comp -> HealthMCP : record_assessment(sessionId, metrics, rawAudioHash)
+activate HealthMCP
+note right of HealthMCP : Raw audio scheduled\nfor purge <= 24h (PDPA)
+HealthMCP --> Comp : assessmentId, compositeScore
+deactivate HealthMCP
+hnote over Comp : Completed
+Comp -> Bus : publish(AssessmentReady, elderId, zScore)
+deactivate Comp
+@enduml

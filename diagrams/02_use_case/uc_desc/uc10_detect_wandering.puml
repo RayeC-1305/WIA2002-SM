@@ -1,0 +1,22 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1B365D
+}
+skinparam note {
+  BackgroundColor #FEF9C3
+  BorderColor #CA8A04
+  FontSize 10
+}
+actor "IoT Sensors &\nINGAT Band" as IoTSys <<system>>
+rectangle "INGAT Platform — Module 4" {
+  usecase "UC10: Detect Wandering\n(FR-10 / <= 90s)" as UC10
+  usecase "UC11: Coordinate Search" as UC11
+  note right of UC10 : SafeReturnAgent\nDigital Twin anomaly check\nOffline RPi 5 failsafe (NFR-03)
+}
+IoTSys --> UC10
+UC11 .> UC10 : <<extend>>
+@enduml

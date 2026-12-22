@@ -1,0 +1,28 @@
+@startuml
+title td02: Daily Voice Check-in Latency Budget (NFR-02 <= 2.0s)
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+robust "Elder Voice Input" as ELDER
+robust "Companion Agent" as COMP
+robust "Tablet / Speaker" as SPK
+
+@0
+ELDER is Speaking
+COMP is Listening
+SPK is Idle
+
+@3000
+ELDER is Finished
+COMP is "ASR+SR10+LLM+TTS"
+
+@4800
+COMP is Idle
+SPK is "Playing Reply"
+
+@6000
+SPK is Idle
+
+ELDER@0 <-> @3000 : 3.0s speech capture
+COMP@3000 <-> @4800 : 1.8s <= 2.0s SLA (NFR-02)
+@enduml

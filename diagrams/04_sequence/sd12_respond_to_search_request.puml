@@ -1,0 +1,61 @@
+@startuml
+mainframe sd UC12: Respond to Search Request (Ephemeral Scoped GPS — SR-08)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "Vetted Community\nVolunteer" as Vol
+boundary "Flutter Mobile\nApp (Volunteer)" as UI
+boundary "HomeIoTMCP" as IoTMCP
+control "SafetyGateway" as Gate
+control "SafeReturnAgent" as Safe
+entity "Wandering\nIncident" as Inc
+
+[-> UI : dispatchSearchAlert(areaRadius=1km, elderPhoto, scopedGpsToken)
+activate UI
+UI --> Vol : pushTier3EmergencyAlert()
+activate Vol
+Vol -> UI : openAlertAndViewLiveLocation()
+UI -> Gate : requestLocation(scopedGpsToken)
+activate Gate
+
+break Incident already closed / token revoked
+  Gate --> UI : 403 Forbidden (TokenRevoked)
+  UI --> Vol : display("Search closed — access ended")
+end
+
+Gate -> IoTMCP : get_current_location(recipientId, incidentId)
+activate IoTMCP
+IoTMCP --> Gate : lat, lng, accuracy
+deactivate IoTMCP
+Gate --> UI : liveMapCoordinates
+deactivate Gate
+UI --> Vol : renderSearchMap()
+
+alt Volunteer unavailable / out of range
+  Vol -> UI : declineSearch(incidentId)
+  UI -> IoTMCP : recordDecline()
+  note right of IoTMCP : Alert stays active for\nother vetted volunteers
+else Volunteer accepts & locates Elder
+  Vol -> UI : acceptSearch(incidentId)
+  hnote over Inc : SearchAccepted
+  Vol -> UI : confirmElderFound(incidentId)
+  UI -> IoTMCP : reportRecovery(incidentId, volunteerId)
+  activate IoTMCP
+  IoTMCP --> Safe : elderLocated(incidentId)
+  hnote over Inc : ElderLocated
+  IoTMCP -> IoTMCP : revokeScopedGpsTokens() [SR-08]
+  activate IoTMCP #DBEAFE
+  deactivate IoTMCP
+  IoTMCP --> UI : tokenRevokedConfirmation
+  deactivate IoTMCP
+  UI --> Vol : display("Thank you. GPS access ended.")
+end
+deactivate UI
+deactivate Vol
+@enduml

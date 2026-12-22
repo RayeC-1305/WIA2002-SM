@@ -1,0 +1,37 @@
+@startuml
+title act UC15: Confirm High-Risk Action (HITL Gate)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+|Requesting Agent|
+start
+:Propose High-Risk MCP Tool Call;
+
+if (Interactive Approval or Emergency Pre-Consent?) then (Interactive HITL)
+  |Caregiver|
+  :Review Plain-Language Action Summary;
+  if (Approve Within 24h?) then (No - Reject / Expire)
+    :No Token Issued — Log Rejection;
+    stop
+  else (Yes)
+    :Approve & Issue Single-Use ConfirmationToken (24h TTL);
+  endif
+else (Emergency Pre-Consent)
+  |Safety Gateway|
+  :Check Active VOLUNTEER_GPS_EMERGENCY ConsentRecord;
+endif
+
+|Safety Gateway|
+:Validate Signature, Scope, Expiry & isUsed=false (Check 6);
+if (Valid?) then (Yes)
+  :Mark Token isUsed=true (Prevent Replay);
+  :Proceed to Check 7 Audit & Tool Execution;
+  stop
+else (No - Expired/Replayed/Mismatch)
+  :Return 403 Forbidden & Log Blocked Audit Entry;
+  stop
+endif
+@enduml

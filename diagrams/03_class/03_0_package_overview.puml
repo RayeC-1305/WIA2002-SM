@@ -1,0 +1,54 @@
+@startuml
+title Class Package Overview — INGAT Platform (Split Architecture)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle folder
+skinparam ArrowColor #1B365D
+skinparam nodesep 60
+skinparam ranksep 65
+
+package "Pkg 1: Users, Household & Consent\n(8 classes — see 03_1)" as P1 #EFF6FF {
+  class User
+  class Household
+  class ConsentRecord
+}
+
+package "Pkg 2: IoT & Digital Twin\n(9 classes — see 03_2)" as P2 #F0FDF4 {
+  class IoTDevice
+  class EdgeHub
+  class DigitalTwinModel
+}
+
+package "Pkg 3: Cognitive & Care Coordination\n(9 classes — see 03_3)" as P3 #FEFCE8 {
+  class CognitiveSession
+  class CognitiveAssessment
+  class ClinicAppointment
+  class WeeklyReport
+}
+
+package "Pkg 4: Agentic AI, MCP & Safety Governance\n(14 classes — see 03_4)" as P4 #FEF2F2 {
+  class AIAgent
+  class SafetyGateway
+  class MCPServer
+  class WanderingIncident
+}
+
+P1 -[hidden]right- P2
+P1 -[hidden]down- P3
+P2 -[hidden]down- P4
+P3 -[hidden]right- P4
+
+P1 ..> P2 : "owns devices & baseline"
+P1 ..> P3 : "generates sessions & plans"
+P2 ..> P4 : "emits TelemetryEvents"
+P3 ..> P4 : "publishes AssessmentReady /\nRiskPhraseDetected"
+P4 ..> P1 : "checks ConsentRecord (Check 5)"
+P4 ..> P3 : "invokes HealthRecords /\nClinicBooking MCP"
+P4 ..> P2 : "invokes HomeIoTMCP"
+
+note bottom of P4
+  Zero-trust structural invariant:
+  AIAgent holds NO direct link to MCPServer.
+  All 20 MCP tools & 9 resources route via SafetyGateway.
+end note
+@enduml

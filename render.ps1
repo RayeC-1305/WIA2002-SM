@@ -1,20 +1,23 @@
 <#
 .SYNOPSIS
-    Validates and renders all PlantUML diagrams in ./diagrams to SVG and 300 DPI PNG.
+    Validates and renders all PlantUML diagrams recursively under ./diagrams
+    to mirrored folders inside ./output/svg and ./output/png.
 
 .DESCRIPTION
     Automatically locates Java and downloads PlantUML v1.2025.2 into ./tools/plantuml.jar
-    if not already present. Outputs are saved to ./output/svg and ./output/png.
+    if not already present. Supports filtering by subfolder or checking syntax only.
 
 .EXAMPLE
     .\render.ps1
     .\render.ps1 -CheckOnly
     .\render.ps1 -Format svg
+    .\render.ps1 -Folder 04_sequence
 #>
 param(
     [ValidateSet("all", "svg", "png")]
     [string]$Format = "all",
-    [int]$Dpi = 300,
+    [int]$Dpi = 220,
+    [string]$Folder = "",
     [switch]$CheckOnly
 )
 
@@ -56,39 +59,64 @@ if (-not (Test-Path $PlantUmlJar)) {
     Invoke-WebRequest -Uri $PlantUmlUrl -OutFile $PlantUmlJar -UseBasicParsing
 }
 
-$PumlFiles = Join-Path $DiagramsDir "*.puml"
+$SearchRoot = if ($Folder) { Join-Path $DiagramsDir $Folder } else { $DiagramsDir }
+if (-not (Test-Path $SearchRoot)) {
+    throw "Diagram path not found: $SearchRoot"
+}
+
+$Groups = @(Get-ChildItem -Path $SearchRoot -Filter "*.puml" -Recurse |
+    Group-Object { $_.DirectoryName } |
+    Sort-Object Name)
+
+if (-not $Groups -or $Groups.Count -eq 0) {
+    throw "No .puml files found under $SearchRoot"
+}
+
+$TotalFiles = ($Groups | ForEach-Object { $_.Count } | Measure-Object -Sum).Sum
 $LimitSize = "-DPLANTUML_LIMIT_SIZE=16384"
 
-Write-Host "Checking PlantUML syntax..." -ForegroundColor Cyan
-& $JavaExe $LimitSize -jar $PlantUmlJar -checkonly $PumlFiles
-if ($LASTEXITCODE -ne 0) {
-    throw "PlantUML syntax check failed (exit code $LASTEXITCODE)."
+Write-Host "Checking PlantUML syntax for $TotalFiles diagram(s) across $($Groups.Count) folder(s)..." -ForegroundColor Cyan
+foreach ($Grp in $Groups) {
+    $Rel = $Grp.Name.Substring($DiagramsDir.Length).TrimStart('\')
+    $Wildcard = Join-Path $Grp.Name "*.puml"
+    & $JavaExe $LimitSize -jar $PlantUmlJar -checkonly $Wildcard
+    if ($LASTEXITCODE -ne 0) {
+        throw "PlantUML syntax check failed in '$Rel' (exit code $LASTEXITCODE)."
+    }
+    Write-Host "  [OK] $Rel ($($Grp.Count) file(s))" -ForegroundColor DarkGreen
 }
 
 if ($CheckOnly) {
-    Write-Host "All diagram files passed syntax validation." -ForegroundColor Green
+    Write-Host "All $TotalFiles diagram(s) passed syntax validation." -ForegroundColor Green
     exit 0
 }
 
-if ($Format -eq "all" -or $Format -eq "svg") {
-    New-Item -ItemType Directory -Force -Path $SvgOutDir | Out-Null
-    Write-Host "Rendering SVG diagrams to $SvgOutDir..." -ForegroundColor Cyan
-    & $JavaExe $LimitSize -jar $PlantUmlJar -tsvg -o "..\output\svg" $PumlFiles
-    if ($LASTEXITCODE -ne 0) {
-        throw "SVG rendering failed (exit code $LASTEXITCODE)."
+foreach ($Grp in $Groups) {
+    $Rel = $Grp.Name.Substring($DiagramsDir.Length).TrimStart('\')
+    $Wildcard = Join-Path $Grp.Name "*.puml"
+
+    if ($Format -eq "all" -or $Format -eq "svg") {
+        $TargetSvg = if ($Rel) { Join-Path $SvgOutDir $Rel } else { $SvgOutDir }
+        New-Item -ItemType Directory -Force -Path $TargetSvg | Out-Null
+        Write-Host "Rendering SVG -> output\svg\$Rel ($($Grp.Count) file(s))..." -ForegroundColor Cyan
+        & $JavaExe $LimitSize -jar $PlantUmlJar -tsvg -o $TargetSvg $Wildcard
+        if ($LASTEXITCODE -ne 0) {
+            throw "SVG rendering failed in '$Rel' (exit code $LASTEXITCODE)."
+        }
+    }
+
+    if ($Format -eq "all" -or $Format -eq "png") {
+        $TargetPng = if ($Rel) { Join-Path $PngOutDir $Rel } else { $PngOutDir }
+        New-Item -ItemType Directory -Force -Path $TargetPng | Out-Null
+        Write-Host "Rendering PNG ($Dpi DPI) -> output\png\$Rel ($($Grp.Count) file(s))..." -ForegroundColor Cyan
+        & $JavaExe $LimitSize -jar $PlantUmlJar -tpng "-Sdpi=$Dpi" -o $TargetPng $Wildcard
+        if ($LASTEXITCODE -ne 0) {
+            throw "PNG rendering failed in '$Rel' (exit code $LASTEXITCODE)."
+        }
     }
 }
 
-if ($Format -eq "all" -or $Format -eq "png") {
-    New-Item -ItemType Directory -Force -Path $PngOutDir | Out-Null
-    Write-Host "Rendering PNG diagrams ($Dpi DPI) to $PngOutDir..." -ForegroundColor Cyan
-    & $JavaExe $LimitSize -jar $PlantUmlJar -tpng "-Sdpi=$Dpi" -o "..\output\png" $PumlFiles
-    if ($LASTEXITCODE -ne 0) {
-        throw "PNG rendering failed (exit code $LASTEXITCODE)."
-    }
-}
-
-Write-Host "Done! Generated diagrams:" -ForegroundColor Green
+Write-Host "Done! Rendered $TotalFiles diagram(s):" -ForegroundColor Green
 if ($Format -eq "all" -or $Format -eq "svg") {
     Write-Host "  SVG: $SvgOutDir"
 }

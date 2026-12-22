@@ -1,0 +1,5 @@
+<map id="sd08_manage_medication_map" name="sd08_manage_medication_map">
+<area shape="rect" id="id1" href="Dose" title="Dose" alt="" coords="198,1270,258,1296"/>
+<area shape="rect" id="id2" href="Invalid" title="Invalid" alt="" coords="238,525,417,551"/>
+<area shape="rect" id="id3" href="Dose" title="Dose" alt="" coords="52,1552,253,1579"/>
+</map>

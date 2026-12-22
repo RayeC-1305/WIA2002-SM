@@ -1,0 +1,67 @@
+@startuml
+mainframe sd UC15: Confirm High-Risk Action (HITL Token & Pre-Consent)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+control "Requesting\nAIAgent" as Agent
+boundary "Caregiver Mobile\nApp (Approval UI)" as App
+actor "Informal\nCaregiver" as CG
+entity "Confirmation\nToken Store" as TokenDB
+entity "ConsentRecord" as Consent
+control "SafetyGateway\n(Check 6)" as Gate
+
+activate Agent
+alt Interactive HITL approval (UC07 booking / report share / police dossier)
+  Agent -> App : presentPlainLanguageSummary(actionScope, details)
+  activate App
+  App --> CG : displayApprovalCard() {24h TTL}
+  activate CG
+
+  alt Caregiver approves
+    CG -> App : approveAction(requestId)
+    App -> TokenDB : issueSignedToken(scope, ttl=24h, isUsed=false)
+    activate TokenDB
+    hnote over TokenDB : Valid
+    TokenDB --> App : confirmationToken
+    deactivate TokenDB
+    App --> Agent : confirmationToken
+  else Caregiver rejects or 24h timeout
+    CG -> App : rejectAction()
+    hnote over TokenDB : Rejected/Expired
+    App --> Agent : approvalDenied (abort safely)
+  end
+  deactivate CG
+  deactivate App
+
+else Emergency pre-consent policy (UC11 Tier 3 timeout)
+  Agent -> Gate : verifyPreConsentPolicy(householdId, "VOLUNTEER_GPS_EMERGENCY")
+  activate Gate
+  Gate -> Consent : isActive(scope)
+  activate Consent
+  Consent --> Gate : true / false
+  deactivate Consent
+  deactivate Gate
+end
+
+Agent -> Gate : executeWithToken(toolName, args, token)
+activate Gate
+Gate -> TokenDB : validateSignatureScopeExpiryUnused(token)
+activate TokenDB
+alt Token valid & unused
+  TokenDB -> TokenDB : markConsumed(isUsed=true)
+  hnote over TokenDB : Consumed
+  TokenDB --> Gate : check6Passed
+else Expired >24h / replayed / scope mismatch
+  hnote over TokenDB : Blocked
+  TokenDB --> Gate : 403 Forbidden (TokenInvalid)
+end
+deactivate TokenDB
+deactivate Gate
+deactivate Agent
+@enduml

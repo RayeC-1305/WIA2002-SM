@@ -1,0 +1,39 @@
+@startuml
+title act UC02: Log In (OAuth 2.1 / OIDC / MyDigital ID)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+|User (CG/Vol/Clin/Admin)|
+start
+:Select Sign In;
+
+|Client App|
+:Redirect to Keycloak / MyDigital ID (PKCE);
+
+|Keycloak / MyDigital ID|
+if (Trusted Device Biometric?) then (Yes)
+  :Approve Biometric & Refresh OIDC Token;
+else (No)
+  :Verify Credentials & MFA / MyDigital ID;
+endif
+if (Authentication Valid?) then (No)
+  :Return Auth Error & Enforce Lockout Policy;
+  stop
+else (Yes)
+  :Issue Signed ID / Access / Refresh JWTs;
+endif
+
+|FastAPI Gateway|
+:Validate JWT Signature & Role Claim;
+if (Token Valid & Unexpired?) then (No)
+  :Return 401 Unauthorized & Force Re-Login;
+  stop
+else (Yes)
+  |Client App|
+  :Load RBAC Role Workspace Dashboard;
+  stop
+endif
+@enduml

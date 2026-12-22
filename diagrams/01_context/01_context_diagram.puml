@@ -1,0 +1,78 @@
+@startuml
+title Context Diagram (DFD Level-0) — INGAT Platform
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 6
+skinparam arrowColor #1B365D
+skinparam arrowFontColor #1B365D
+skinparam arrowFontSize 10
+skinparam nodesep 35
+skinparam ranksep 55
+
+skinparam rectangle {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+  FontStyle bold
+}
+
+skinparam usecase {
+  BackgroundColor #1B365D
+  BorderColor #0F2342
+  FontColor #FFFFFF
+  FontStyle bold
+  FontSize 13
+}
+
+' Top row: Primary Home & Caregiver Actors
+rectangle "Care Recipient\n(Elder)" as Elder
+rectangle "Informal\nCaregiver" as Caregiver
+rectangle "Vetted Community\nVolunteer" as Volunteer
+
+' Left: Clinical & Admin
+rectangle "Memory Clinic\nClinician" as Clinician
+rectangle "System\nAdministrator" as Admin
+
+' Center: Process 0
+usecase "0\n\nINGAT Platform\n\n(Agentic Brain-Health &\nSafe-Return Ecosystem)" as Sys
+
+' Right: External Systems
+rectangle "IoT Sensors &\nINGAT Band" as IoT <<external system>>
+rectangle "Keycloak /\nMyDigital ID" as Auth <<external system>>
+
+' Bottom row: External Healthcare & Emergency
+rectangle "MOH / Private\nClinic Systems" as Clinic <<external system>>
+rectangle "PDRM / 999\n(via Family)" as Police <<external system>>
+
+' Layout hints to produce a clean balanced radial diagram
+Elder -[hidden]right- Caregiver
+Caregiver -[hidden]right- Volunteer
+Clinician -[hidden]down- Admin
+IoT -[hidden]down- Auth
+Clinic -[hidden]right- Police
+
+Elder --> Sys : Voice, Game Answers,\nRisk Phrases, Panic
+Sys --> Elder : Prompts (BM/EN/ZH/TA),\nCalming Audio
+
+Caregiver --> Sys : Setup, PDPA Consent,\nMed Plans, Tokens
+Sys --> Caregiver : Reports, Alerts (<=120s),\nBooking Confirmations
+
+Volunteer --> Sys : Accept Search,\nConfirm Found
+Sys --> Volunteer : Tier 3 Alert\n(Area, Photo, GPS)
+
+Clinician --> Sys : Review Request,\nOutcomes
+Sys --> Clinician : Consented Reports\n& Drift Charts
+
+Admin --> Sys : Allow-Lists, Kill-Switch,\nAudit Verify
+Sys --> Admin : Policy Status, Audit,\nTamper / 72h Breach
+
+IoT --> Sys : Signed Telemetry\n[MQTT TLS 1.3 / X.509]
+Sys --> IoT : Audio Prompt Cmds,\nGeofence Updates
+
+Sys --> Auth : OAuth 2.1 / OIDC\nAuth & Agent JWT
+Auth --> Sys : Signed JWTs, Roles,\nMFA Verification
+
+Sys --> Clinic : Slot Queries, Bookings,\nReports [MCP]
+Clinic --> Sys : Slots, Booking Refs,\nEHR Directory
+
+Sys --> Police : Missing-Person PDF\n(Family Confirmed Only)
+@enduml

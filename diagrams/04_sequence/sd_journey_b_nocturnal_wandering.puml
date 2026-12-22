@@ -1,0 +1,74 @@
+@startuml
+mainframe sd Journey B: Nocturnal Wandering Escalation (Pak Lim, 79, Petaling Jaya)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "IoT Sensors &\nINGAT Band" as IoT <<system>>
+control "RPi 5 Edge Hub" as Edge
+control "SafeReturnAgent" as Safe
+boundary "HomeIoTMCP" as IoTMCP
+control "SafetyGateway\n(7-Check)" as Gate
+entity "Wandering\nIncident" as Inc
+actor "Caregiver\n(Son)" as CG
+actor "Vetted Volunteer\n(<= 1 km)" as Vol
+
+hnote over Inc : Monitoring
+[-> IoT : 1:07 AM Exit (DoorOpen + BedEmpty + GeofenceBreach)
+activate IoT
+IoT -> Edge : TelemetryEvent (X.509 signed)
+deactivate IoT
+activate Edge
+Edge -> Safe : forwardTelemetry via MQTT TLS 1.3
+deactivate Edge
+
+activate Safe
+hnote over Inc : VerifyingAgainstDigitalTwin
+Safe -> IoTMCP : get_routine_model(elderId)
+activate IoTMCP
+IoTMCP --> Safe : near-zero night exit probability (Confirmed)
+deactivate IoTMCP
+note right of Safe : {T=0..90s (FR-10)}
+
+hnote over Inc : Tier1_VoicePrompt
+Safe -> IoTMCP : play_audio(bandId, "Pak Lim, it's late, please return home")
+hnote over Inc : Tier2_FamilyAlerted
+Safe -> IoTMCP : notify_caregiver(criticalPush + autoCall)
+activate IoTMCP
+IoTMCP -> CG : deliverCriticalAlert(liveLocation)
+note right of CG : {T<=120s (NFR-01, O3)}
+deactivate IoTMCP
+
+alt Caregiver acknowledges within 5 min
+  CG -> IoTMCP : acknowledgeAlert(incidentId)
+  IoTMCP --> Safe : caregiverHandling
+else No ack after T_alert + 5 min (1:12 AM)
+  Safe -> Gate : invoke(alert_volunteers, incidentId, radius_km=1.0, preConsent)
+  activate Gate
+  ref over Gate, IoTMCP : SD Safety Gateway 7-Check Pipeline
+  hnote over Inc : Tier3_VolunteersDispatched
+  Gate -> IoTMCP : alert_volunteers(incidentId, scopedGpsToken)
+  deactivate Gate
+  activate IoTMCP
+  IoTMCP -> Vol : dispatchSearchAlert(1kmRadius, photo, liveMap)
+  activate Vol
+  Vol -> IoTMCP : acceptSearch & confirmElderFound(1:34 AM, 24h restaurant)
+  deactivate Vol
+  IoTMCP --> Safe : elderLocated
+  deactivate IoTMCP
+end
+
+hnote over Inc : ElderLocated
+Safe -> IoTMCP : close_incident(incidentId, "recovered")
+activate IoTMCP
+IoTMCP -> IoTMCP : revokeScopedGpsTokens() [SR-08]
+IoTMCP --> CG : notify("Pak Lim safely located. Incident closed.")
+deactivate IoTMCP
+hnote over Inc : Closed
+deactivate Safe
+@enduml

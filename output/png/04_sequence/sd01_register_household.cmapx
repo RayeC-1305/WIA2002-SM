@@ -1,0 +1,7 @@
+<map id="sd01_register_household_map" name="sd01_register_household_map">
+<area shape="rect" id="id1" href="Pairing" title="Pairing" alt="" coords="93,1762,176,1789"/>
+<area shape="rect" id="id2" href="Pairing" title="Pairing" alt="" coords="239,1548,344,1575"/>
+<area shape="rect" id="id3" href="Duplicate" title="Duplicate" alt="" coords="280,885,616,911"/>
+<area shape="rect" id="id4" href="Scan" title="Scan" alt="" coords="208,1328,598,1354"/>
+<area shape="rect" id="id5" href="For" title="For" alt="" coords="244,1378,792,1404"/>
+</map>

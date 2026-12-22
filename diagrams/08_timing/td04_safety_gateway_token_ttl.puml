@@ -1,0 +1,33 @@
+@startuml
+title td04: ConfirmationToken Lifecycle & 7-Check Safety Gateway Timing
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+robust "ConfirmationToken" as TOK
+robust "SafetyGateway" as GATE
+
+@0
+TOK is PendingApproval
+GATE is Idle
+
+@2
+TOK is Issued
+GATE is Idle
+
+@4
+TOK is Validating
+GATE is RunningChecks1to6
+
+@5
+TOK is Consumed
+GATE is AuditAndExecute
+
+@6
+GATE is Completed
+
+@24
+TOK is Expired
+
+TOK@2 <-> @24 : 24h TTL window (expires if unused)
+GATE@4 <-> @5 : Single-use atomic consume (prevents replay)
+@enduml
