@@ -45,10 +45,12 @@ alt Caregiver approves action
   hnote over Gate : Validated
 else Caregiver rejects or 24h timeout
   hnote over Gate : Rejected
-  Gate -> Gate : recordAuditEntry()
 end
 
 deactivate UI
+Gate -> Gate : recordAuditEntry()
+activate Gate #DBEAFE
+deactivate Gate
 Gate -> Log : appendEntry()
 activate Log
 Log --> Gate : auditAnchored

@@ -25,10 +25,23 @@ else ([No])
       stop
     else ([Yes])
       :Confirm High-Risk Escalation (UC15);
+      |INGAT System|
+      if (Approved?) then ([No])
+        :Log Escalation Declined;
+        :Close Incident & Revoke Temporary Access (Closed);
+        stop
+      else ([Yes])
+      endif
     endif
   else ([No - Timeout > 5 min])
     |INGAT System|
     :Verify Pre-Authorised Consent & Safety Policy;
+    if (Pre-Authorised Consent Granted?) then ([No])
+      :Retry Caregiver Alert & Prompt 999;
+      :Close Incident & Revoke Temporary Access (Closed);
+      stop
+    else ([Yes])
+    endif
   endif
   |INGAT System|
   :Dispatch Search Alert <= 5 min (Tier3_VolunteerSearch);

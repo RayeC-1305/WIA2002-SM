@@ -37,6 +37,7 @@ alt Valid credentials
   UI --> User : showDashboard()
 else Invalid credentials or max retries exceeded
   Acc --> Ctrl : credentialsInvalid
+  deactivate Acc
   hnote over Acc : Locked
   Ctrl --> UI : authFailed
   UI --> User : showLoginError()

@@ -77,11 +77,8 @@ package "Boundary Classes (4)" as PKG_B {
     + toggleConsent(granted: Boolean): void
     + displayTrendAlert(): void
     + displayApprovalCard(): void
-    + approveBooking(): void
     + submitApproval(): void
     + submitMedicationSchedule(): void
-    + displayMedicationReminder(): void
-    + confirmDoseTaken(): void
     + markDoseMissed(): void
     + displayWeeklyReport(): void
     + openWeeklyReport(): void
@@ -116,7 +113,6 @@ package "Control Classes (5)" as PKG_C {
   class SafetyGateway <<control>> {
     + requestApproval(): void
     + verifySafetyPolicy(): Boolean
-    + validateApprovalToken(): Boolean
     + verifyConsent(): Boolean
     + updatePolicy(): void
     + verifyAuditChain(): Boolean
@@ -125,7 +121,6 @@ package "Control Classes (5)" as PKG_C {
   class CareCoordinatorController <<control>> {
     + analyseCognitiveTrend(): void
     + findScreeningSlots(): List
-    + confirmScreeningBooking(): void
     + saveMedicationPlan(): void
     + triggerMedicationReminder(): void
     + logMedicationIntake(): void
@@ -159,8 +154,6 @@ package "Control Classes (5)" as PKG_C {
     + escalateToVolunteers(): void
     + escalateToPolice(): void
     + handleVolunteerResponse(): void
-    + sendWanderingAlert(): void
-    + sendSearchRequest(): void
   }
 }
 

@@ -8,7 +8,7 @@ concise "WanderingIncident" as INC
 concise "Caregiver" as CG
 concise "Vetted Volunteer" as VV
 
-scale 60 as 105 pixels
+scale 60 as 140 pixels
 
 @0
 INC is "Tier1_VoicePrompt"
@@ -19,7 +19,7 @@ VV is "Idle"
 INC is "Tier2_CaregiverAlert"
 CG is "AlertSent"
 
-@180
+@120
 CG is "Notified"
 
 @300

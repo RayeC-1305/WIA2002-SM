@@ -57,25 +57,33 @@ else Continues outside safe zone
     deactivate Inc
   else Caregiver requests community or police escalation
     ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<extend>>)
-    Ctrl -> Inc : updateTier()
-    activate Inc
-    hnote over Inc : Tier3_VolunteerSearch
-    Inc --> Ctrl : tier3Active
-    deactivate Inc
-    Ctrl -> Ctrl : escalateToVolunteers()
-    activate Ctrl #DBEAFE
-    deactivate Ctrl
-    ref over UI, Inc : sd UC12: Respond to Search Request
-
-    opt Still unlocated after search window
+    opt Approved
       Ctrl -> Inc : updateTier()
       activate Inc
-      hnote over Inc : Tier4_PoliceEscalation
-      Inc --> Ctrl : tier4Active
+      hnote over Inc : Tier3_VolunteerSearch
+      Inc --> Ctrl : tier3Active
       deactivate Inc
-      Ctrl -> Ctrl : escalateToPolice()
+      Ctrl -> Ctrl : escalateToVolunteers()
       activate Ctrl #DBEAFE
       deactivate Ctrl
+      ref over UI, Inc : sd UC12: Respond to Search Request
+
+      opt Still unlocated after search window
+        Ctrl -> Inc : updateTier()
+        activate Inc
+        hnote over Inc : Tier4_PoliceEscalation
+        Inc --> Ctrl : tier4Active
+        deactivate Inc
+        Ctrl -> Ctrl : escalateToPolice()
+        activate Ctrl #DBEAFE
+        deactivate Ctrl
+      end
+
+      Ctrl -> Inc : markResolved()
+      activate Inc
+      hnote over Inc : Resolved
+      Inc --> Ctrl : resolved
+      deactivate Inc
     end
   else Caregiver no response / timeout (> 5 min)
     note right of Ctrl : {<= 5 min volunteer escalation SLA}
@@ -89,25 +97,33 @@ else Continues outside safe zone
     Gate --> Ctrl : preAuthEscalationAllowed
     deactivate Gate
 
-    Ctrl -> Inc : updateTier()
-    activate Inc
-    hnote over Inc : Tier3_VolunteerSearch
-    Inc --> Ctrl : tier3Active
-    deactivate Inc
-    Ctrl -> Ctrl : escalateToVolunteers()
-    activate Ctrl #DBEAFE
-    deactivate Ctrl
-    ref over UI, Inc : sd UC12: Respond to Search Request
-
-    opt Still unlocated after search window
+    opt Pre-authorised consent granted
       Ctrl -> Inc : updateTier()
       activate Inc
-      hnote over Inc : Tier4_PoliceEscalation
-      Inc --> Ctrl : tier4Active
+      hnote over Inc : Tier3_VolunteerSearch
+      Inc --> Ctrl : tier3Active
       deactivate Inc
-      Ctrl -> Ctrl : escalateToPolice()
+      Ctrl -> Ctrl : escalateToVolunteers()
       activate Ctrl #DBEAFE
       deactivate Ctrl
+      ref over UI, Inc : sd UC12: Respond to Search Request
+
+      opt Still unlocated after search window
+        Ctrl -> Inc : updateTier()
+        activate Inc
+        hnote over Inc : Tier4_PoliceEscalation
+        Inc --> Ctrl : tier4Active
+        deactivate Inc
+        Ctrl -> Ctrl : escalateToPolice()
+        activate Ctrl #DBEAFE
+        deactivate Ctrl
+      end
+
+      Ctrl -> Inc : markResolved()
+      activate Inc
+      hnote over Inc : Resolved
+      Inc --> Ctrl : resolved
+      deactivate Inc
     end
   end
   deactivate UI
