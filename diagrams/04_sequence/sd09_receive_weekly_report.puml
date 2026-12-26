@@ -37,23 +37,31 @@ end
 
 Ctrl -> UI : displayWeeklyReport()
 activate UI
-UI --> CG : notifyReportReady()
+UI --> CG : notifyReportReady
 deactivate Ctrl
 
 activate CG
 CG -> UI : openWeeklyReport()
-UI -> Rep : fetchReport()
+UI -> Ctrl : getWeeklyReport()
+activate Ctrl
+Ctrl -> Rep : fetchReport()
 activate Rep
-Rep --> UI : reportData
+Rep --> Ctrl : reportData
 deactivate Rep
+Ctrl --> UI : reportData
+deactivate Ctrl
 UI --> CG : showDashboard()
 
 opt Export report as PDF
   CG -> UI : requestPdfExport()
-  UI -> Rep : exportPdf()
+  UI -> Ctrl : exportReportPdf()
+  activate Ctrl
+  Ctrl -> Rep : exportPdf()
   activate Rep
-  Rep --> UI : pdfFile
+  Rep --> Ctrl : pdfFile
   deactivate Rep
+  Ctrl --> UI : pdfFile
+  deactivate Ctrl
   UI --> CG : showConfirmation()
 end
 

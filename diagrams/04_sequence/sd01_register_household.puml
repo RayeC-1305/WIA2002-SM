@@ -28,7 +28,7 @@ activate Ctrl #DBEAFE
 deactivate Ctrl
 
 break Invalid or duplicate household details
-  Ctrl --> UI : validationError()
+  Ctrl --> UI : validationError
   UI --> CG : showValidationError()
 end
 
@@ -59,7 +59,7 @@ hnote over Acc : Active
 Acc --> Ctrl : activated
 deactivate Acc
 
-Ctrl --> UI : registrationSuccess()
+Ctrl --> UI : registrationSuccess
 deactivate Ctrl
 UI --> CG : showConfirmation()
 deactivate UI

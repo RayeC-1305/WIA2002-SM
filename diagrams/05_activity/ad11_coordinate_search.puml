@@ -11,27 +11,36 @@ start
 :Play Calming Voice Prompt (Tier1_VoicePrompt);
 if (Returned Inside Safely?) then ([Yes])
   :Mark Incident Resolved (Resolved);
+  :Close Incident & Revoke Temporary Access (Closed);
+  stop
 else ([No])
   :Send Critical Alert <= 2 min (Tier2_CaregiverAlert);
   |Caregiver|
   if (Acknowledges Within 5 min?) then ([Yes])
-    :Confirm Caregiver Handling;
-    |INGAT System|
-    :Mark Incident Resolved (Resolved);
-  else ([No - Timeout])
-    |INGAT System|
-    :Verify High-Risk Approval (UC15);
-    :Dispatch Search Alert (Tier3_VolunteerSearch);
-    |Vetted Volunteer|
-    :Respond to Search Request (UC12);
-    |INGAT System|
-    if (Still Unlocated?) then ([Yes])
-      :Prepare Police Escalation (Tier4_PoliceEscalation);
-    else ([No])
+    if (Requests Community / Police Escalation?) then ([No])
+      :Confirm Caregiver Handling;
+      |INGAT System|
+      :Mark Incident Resolved (Resolved);
+      :Close Incident & Revoke Temporary Access (Closed);
+      stop
+    else ([Yes])
+      :Confirm High-Risk Escalation (UC15);
     endif
-    :Mark Incident Resolved (Resolved);
+  else ([No - Timeout > 5 min])
+    |INGAT System|
+    :Verify Pre-Authorised Consent & Safety Policy;
   endif
+  |INGAT System|
+  :Dispatch Search Alert <= 5 min (Tier3_VolunteerSearch);
+  |Vetted Volunteer|
+  :Respond to Search Request (UC12);
+  |INGAT System|
+  if (Still Unlocated?) then ([Yes])
+    :Prepare Police Escalation (Tier4_PoliceEscalation);
+  else ([No])
+  endif
+  :Mark Incident Resolved (Resolved);
+  :Close Incident & Revoke Temporary Access (Closed);
+  stop
 endif
-:Close Incident & Revoke Temporary Access (Closed);
-stop
 @enduml

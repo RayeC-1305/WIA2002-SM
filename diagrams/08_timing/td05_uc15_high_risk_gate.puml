@@ -1,5 +1,5 @@
 @startuml
-title td05: UC15 Confirm High-Risk Action — Token Validation & Audit Anchoring
+title td05: UC15 Confirm High-Risk Action — Token Validation & Audit Anchoring (seconds)
 skinparam shadowing false
 skinparam defaultFontName Arial
 

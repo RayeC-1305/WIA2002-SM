@@ -34,12 +34,11 @@ package "External Actors (6)" as PKG_A {
     - role: String
     - preferredLanguage: String
     + getRolePermissions(): String
+    + verifyCredentials(): Boolean
   }
   class SystemAdministrator <<actor>>
   class Clinician <<actor>>
-  class Caregiver <<actor>> {
-    + acknowledgeIncident(): void
-  }
+  class Caregiver <<actor>>
   class VettedVolunteer <<actor>>
   class CareRecipient <<actor>>
   class HomeIoTAndBand <<actor>> {
@@ -88,6 +87,8 @@ package "Boundary Classes (4)" as PKG_B {
     + openWeeklyReport(): void
     + requestPdfExport(): void
     + displaySearchAlert(): void
+    + displayWanderingAlert(): void
+    + acknowledgeIncident(): void
     + openIncidentLocation(): void
     + showLocationMap(): void
     + confirmPersonFound(): void
@@ -100,6 +101,8 @@ package "Boundary Classes (4)" as PKG_B {
     + answerPrompt(): void
     + playGameFeedback(): void
     + displayEmergencyHotlines(): void
+    + displayMedicationReminder(): void
+    + confirmDoseTaken(): void
   }
   class IoTSensorInterface <<boundary>> {
     + receiveSensorSignal(): void
@@ -127,6 +130,8 @@ package "Control Classes (5)" as PKG_C {
     + triggerMedicationReminder(): void
     + logMedicationIntake(): void
     + generateWeeklyReport(): void
+    + getWeeklyReport(): WeeklyReport
+    + exportReportPdf(): File
     + getPatientReport(): void
   }
   class OnboardingAuthController <<control>> {
@@ -327,14 +332,21 @@ MobileAppUI ..> CareCoordinatorController
 MobileAppUI ..> OnboardingAuthController
 MobileAppUI ..> SafeReturnController
 ElderTabletUI ..> CompanionController
+ElderTabletUI ..> CareCoordinatorController
 IoTSensorInterface ..> SafeReturnController
+
+CareCoordinatorController ..> SafetyGateway
+OnboardingAuthController ..> SafetyGateway
+SafeReturnController ..> SafetyGateway
 
 SafetyGateway --> PolicyAndAuditLog
 SafetyGateway --> ConfirmationToken
 SafetyGateway --> ConsentRecord
 
+OnboardingAuthController --> UserProfile
 OnboardingAuthController --> ConsentRecord
 OnboardingAuthController --> HouseholdAccount
+OnboardingAuthController --> INGATBand
 
 CareCoordinatorController --> ScreeningAppointment
 CareCoordinatorController --> MedicationPlan

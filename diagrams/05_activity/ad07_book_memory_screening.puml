@@ -10,28 +10,21 @@ skinparam ActivityBorderColor #1B365D
 start
 :Find Available Screening Slots;
 :Create Appointment Draft (Drafted);
-:Send Approval Card (AwaitingApproval, 24h Expiry);
+:Invoke High-Risk Approval (UC15, 24h Expiry);
 
 |Caregiver|
-:Review Recommended Clinic & Slot;
-if (Approve Within 24h?) then ([No / Expired])
-  |INGAT System|
-  :Mark Appointment Expired;
+:Review Approval Card & Submit Decision (UC15);
+
+|INGAT System|
+if (Approved Within 24h?) then ([No / Expired])
+  :Mark Appointment Expired (Expired);
+  :Notify Caregiver Booking Not Confirmed;
   stop
 else ([Yes])
-  :Submit High-Risk Approval (UC15);
-  |INGAT System|
-  :Validate Token & Safety Policy;
-  if (Token Valid & Slot Available?) then ([Yes])
-    :Book Screening Slot (Booked);
-    :Send Booking Confirmation;
-    |Caregiver|
-    :View Confirmed Appointment;
-    stop
-  else ([No])
-    |INGAT System|
-    :Prompt Alternative Slot Selection;
-    stop
-  endif
+  :Book Screening Slot (Booked);
+  :Send Booking Confirmation;
+  |Caregiver|
+  :View Confirmed Appointment;
+  stop
 endif
 @enduml

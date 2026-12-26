@@ -7,7 +7,7 @@ skinparam usecase {
   BorderColor #1B365D
 }
 actor "Caregiver" as CG
-rectangle "INGAT System — Shared High-Risk Gate" {
+rectangle "INGAT System" {
   usecase "UC07: Book Memory Screening" as UC07
   usecase "UC11: Coordinate Search" as UC11
   usecase "UC15: Confirm High-Risk Action" as UC15

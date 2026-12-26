@@ -26,46 +26,30 @@ hnote over Appt : Drafted
 Appt --> Ctrl : draftCreated
 deactivate Appt
 
-Ctrl -> UI : displayApprovalCard()
-activate UI
-hnote over Appt : AwaitingApproval
-UI --> CG : promptApproval()
-note right of UI : {24h approval expiry}
-
 ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<include>>)
+note right of Gate : {24h approval expiry;\nUC15 owns card, token & audit}
 
 alt Approved within 24h
-  CG -> UI : approveBooking()
-  UI -> Ctrl : confirmScreeningBooking()
-  Ctrl -> Gate : validateApprovalToken()
-  activate Gate
-  Gate -> Gate : verifySafetyPolicy()
-  activate Gate #DBEAFE
-  deactivate Gate
-
-  alt Token valid and slot available
-    Gate --> Ctrl : approved
-    deactivate Gate
-    Ctrl -> Appt : bookSlot()
-    activate Appt
-    hnote over Appt : Booked
-    Appt --> Ctrl : bookingRef
-    deactivate Appt
-    Ctrl -> UI : showConfirmation()
-    UI --> CG : bookingConfirmed()
-  else Slot unavailable or token invalid
-    Gate --> Ctrl : rejected
-    Ctrl -> UI : showValidationError()
-    UI --> CG : offerAlternativeSlots()
-  end
+  Ctrl -> Appt : bookSlot()
+  activate Appt
+  hnote over Appt : Booked
+  Appt --> Ctrl : bookingRef
+  deactivate Appt
+  Ctrl -> UI : showConfirmation()
+  activate UI
+  UI --> CG : bookingConfirmed
+  deactivate UI
 else Declined or 24h expired
   Ctrl -> Appt : markExpired()
   activate Appt
   hnote over Appt : Expired
   Appt --> Ctrl : closed
   deactivate Appt
+  Ctrl -> UI : showValidationError()
+  activate UI
+  UI --> CG : bookingExpiredOrDeclined
+  deactivate UI
 end
 
-deactivate UI
 deactivate Ctrl
 @enduml

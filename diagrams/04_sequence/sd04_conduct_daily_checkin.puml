@@ -25,7 +25,7 @@ deactivate Sess
 
 Ctrl -> UI : playGreeting()
 activate UI
-UI --> CR : audioGreeting()
+UI --> CR : audioGreeting
 hnote over Sess : Listening
 
 activate CR
@@ -54,7 +54,7 @@ deactivate Ctrl
 hnote over Sess : Replying
 Ctrl -> UI : playVoiceReply()
 note right of UI : {<= 2s voice reply SLA}
-UI --> CR : spokenReply()
+UI --> CR : spokenReply
 deactivate UI
 
 opt Care Recipient accepts optional game

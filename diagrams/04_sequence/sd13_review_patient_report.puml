@@ -31,7 +31,7 @@ break Patient sharing consent revoked
   deactivate Gate
   hnote over Gate : Rejected
   Gate --> Ctrl : consentDenied
-  Ctrl --> UI : accessDenied()
+  Ctrl --> UI : accessDenied
   UI --> CL : showAccessDenied()
 end
 
@@ -47,7 +47,7 @@ activate Rep
 Rep --> Ctrl : reportBundle
 deactivate Rep
 
-Ctrl --> UI : displayPatientReports()
+Ctrl -> UI : displayPatientReports()
 deactivate Ctrl
 UI --> CL : displayReportDetails()
 deactivate UI

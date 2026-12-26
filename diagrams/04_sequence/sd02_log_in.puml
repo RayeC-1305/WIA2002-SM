@@ -12,9 +12,10 @@ autonumber
 actor "User\n(All 5 Human Actors)" as User
 boundary ":MobileAppUI" as UI
 control ":OnboardingAuthController" as Ctrl
-entity ":HouseholdAccount" as Acc
+entity ":UserProfile" as Acc
 
 note over UI : Clinician & System Administrator\nuse :WebPortalUI with identical flow
+note over Acc : All 5 human actors inherit :UserProfile;\nHouseholdAccount extends auth states\n(LoggedOut / Authenticated / Locked — sm01)
 hnote over Acc : LoggedOut
 
 activate User
@@ -32,12 +33,12 @@ alt Valid credentials
   activate Ctrl #DBEAFE
   deactivate Ctrl
   hnote over Acc : Authenticated
-  Ctrl --> UI : authSuccess(role)
+  Ctrl --> UI : authSuccess
   UI --> User : showDashboard()
 else Invalid credentials or max retries exceeded
   Acc --> Ctrl : credentialsInvalid
   hnote over Acc : Locked
-  Ctrl --> UI : authFailed()
+  Ctrl --> UI : authFailed
   UI --> User : showLoginError()
 end
 

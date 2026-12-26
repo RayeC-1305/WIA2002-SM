@@ -1,5 +1,5 @@
 @startuml
-title td04: UC07 Book Memory Screening — 24h Approval Expiry
+title td04: UC07 Book Memory Screening — 24h Approval Expiry (hours)
 mode compact
 skinparam shadowing false
 skinparam defaultFontName Arial

@@ -1,35 +1,35 @@
 @startuml
-title td01: UC04 Conduct Daily Check-in — Voice Reply SLA (<= 2s)
+title td01: UC04 Conduct Daily Check-in — Voice Reply SLA (<= 2s) (ms)
 skinparam shadowing false
 skinparam defaultFontName Arial
 
 robust "Care Recipient" as CR
-robust "CompanionController" as CTRL
+robust "CompanionSession" as SESS
 robust "ElderTabletUI" as UI
 
 @0
 CR is Listening
-CTRL is Idle
+SESS is Idle
 UI is PlayingGreeting
 
 @1000
 CR is Speaking
-CTRL is Idle
+SESS is Listening
 UI is Idle
 
 @4000
 CR is Waiting
-CTRL is Processing
+SESS is Processing
 UI is Idle
 
 @5800
-CTRL is Replying
+SESS is Replying
 UI is PlayingReply
 
 @7000
 CR is Listening
-CTRL is Completed
+SESS is Completed
 UI is Idle
 
-CTRL@4000 <-> @5800 : 1.8s <= 2s voice reply SLA
+SESS@4000 <-> @5800 : 1800 ms <= 2000 ms voice reply SLA
 @enduml

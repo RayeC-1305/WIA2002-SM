@@ -17,7 +17,7 @@ entity ":WanderingIncident" as Inc
 hnote over Inc : Tier3_VolunteerSearch
 [-> UI : displaySearchAlert()
 activate UI
-UI --> VV : pushSearchRequest()
+UI --> VV : pushSearchRequest
 activate VV
 
 VV -> UI : openIncidentLocation()
@@ -25,7 +25,7 @@ UI -> Ctrl : handleVolunteerResponse()
 activate Ctrl
 
 alt Volunteer declines or unavailable
-  Ctrl --> UI : keepAlertActive()
+  Ctrl --> UI : keepAlertActive
   UI --> VV : showConfirmation()
 else Volunteer accepts search
   Ctrl -> Inc : assignVolunteer()
@@ -41,7 +41,7 @@ else Volunteer accepts search
   hnote over Inc : Resolved
   Inc --> Ctrl : locationAccessRevoked
   deactivate Inc
-  Ctrl --> UI : searchResolved()
+  Ctrl --> UI : searchResolved
   UI --> VV : showConfirmation()
 end
 

@@ -48,7 +48,7 @@ Gate --> Ctrl : auditRecorded
 hnote over Gate : Audited
 deactivate Gate
 
-Ctrl --> UI : consentUpdated()
+Ctrl --> UI : consentUpdated
 deactivate Ctrl
 UI --> CG : showConfirmation()
 deactivate UI

@@ -34,7 +34,7 @@ alt Significant drift detected vs baseline
   deactivate Assess
   Ctrl -> UI : displayTrendAlert()
   activate UI
-  UI --> CG : notifyCognitiveDrift()
+  UI --> CG : notifyCognitiveDrift
   deactivate UI
 else Within normal baseline range
   hnote over Assess : Normal

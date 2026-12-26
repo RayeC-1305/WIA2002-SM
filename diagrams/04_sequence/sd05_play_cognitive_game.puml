@@ -23,7 +23,7 @@ hnote over Sess : PlayingGame
 loop 3 to 5 game prompts
   Ctrl -> UI : displayGamePrompt()
   activate UI
-  UI --> CR : presentPrompt()
+  UI --> CR : presentPrompt
   activate CR
   CR -> UI : answerPrompt()
   UI -> Ctrl : evaluateGameAnswer()

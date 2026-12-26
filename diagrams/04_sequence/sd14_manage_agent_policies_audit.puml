@@ -39,10 +39,10 @@ opt Update safety policy or agent rules
     Log --> Gate : entryLogged
     deactivate Log
     hnote over Gate : Audited
-    Gate --> UI : policyApplied()
+    Gate --> UI : policyApplied
   else Policy invalid
     hnote over Gate : Rejected
-    Gate --> UI : policyRejected()
+    Gate --> UI : policyRejected
   end
   deactivate Gate
 end

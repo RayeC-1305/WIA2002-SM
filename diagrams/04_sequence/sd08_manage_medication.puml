@@ -13,7 +13,10 @@ actor "Caregiver" as CG
 boundary ":MobileAppUI" as UI
 control ":CareCoordinatorController" as Ctrl
 entity ":MedicationPlan" as Plan
+boundary ":ElderTabletUI" as TabletUI
 actor "Care Recipient" as CR
+
+note over UI, TabletUI : Dual-actor, dual-device UC:\nCaregiver uses :MobileAppUI;\nCare Recipient uses :ElderTabletUI
 
 activate CG
 CG -> UI : submitMedicationSchedule()
@@ -24,7 +27,7 @@ Ctrl -> Plan : savePlan()
 activate Plan
 Plan --> Ctrl : planSaved
 deactivate Plan
-Ctrl --> UI : scheduleConfirmed()
+Ctrl --> UI : scheduleConfirmed
 deactivate Ctrl
 UI --> CG : showConfirmation()
 deactivate UI
@@ -32,26 +35,34 @@ deactivate CG
 
 [-> Ctrl : triggerMedicationReminder()
 activate Ctrl
-Ctrl -> UI : displayMedicationReminder()
-activate UI
-UI --> CR : remindScheduledDose()
+Ctrl -> TabletUI : displayMedicationReminder()
+activate TabletUI
+TabletUI --> CR : remindScheduledDose
 
 alt Dose taken
-  CR -> UI : confirmDoseTaken()
-  UI -> Ctrl : logMedicationIntake()
+  activate CR
+  CR -> TabletUI : confirmDoseTaken()
+  deactivate CR
+  TabletUI -> Ctrl : logMedicationIntake()
   Ctrl -> Plan : recordDose()
   activate Plan
   Plan --> Ctrl : adherenceUpdated
   deactivate Plan
 else Dose missed or skipped
+  activate CG
   CG -> UI : markDoseMissed()
+  deactivate CG
+  activate UI
   UI -> Ctrl : logMedicationIntake()
   Ctrl -> Plan : recordDose()
   activate Plan
   Plan --> Ctrl : missedLogged
   deactivate Plan
+  deactivate UI
 end
 
+deactivate TabletUI
+activate UI
 Ctrl --> UI : updatedAdherenceRate
 UI --> CG : showConfirmation()
 deactivate UI
