@@ -6,9 +6,9 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
-actor "Vetted Community\nVolunteer" as Volunteer
-rectangle "INGAT Platform — Module 4" {
-  usecase "UC12: Respond to Search Request\n(FR-12 / Ephemeral GPS)" as UC12
+actor "Vetted Volunteer" as VV
+rectangle "INGAT System — Module 4: Wandering & Safe-Return" {
+  usecase "UC12: Respond to Search Request" as UC12
 }
-Volunteer --> UC12
+VV -- UC12
 @enduml

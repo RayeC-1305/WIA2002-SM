@@ -1,0 +1,25 @@
+@startuml
+title iod Module 4: Wandering & Safe-Return
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+start
+:<<ref>>\n**sd UC10: Detect Wandering**\n(<= 90s Confirmation SLA);
+
+if (Wandering Confirmed?) then ([No])
+  :Return to Monitoring;
+  stop
+else ([Yes])
+  :<<ref>>\n**sd UC11: Coordinate Search**\n(<= 2 min Caregiver Alert);
+  if (Volunteer Escalation Needed?) then ([Yes])
+    :<<ref>>\n**sd UC15: Confirm High-Risk Action**\n(<<extend>>);
+    :<<ref>>\n**sd UC12: Respond to Search Request**\n(<= 5 min Escalation);
+  else ([No])
+  endif
+  :Close Incident (Closed);
+endif
+stop
+@enduml

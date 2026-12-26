@@ -6,42 +6,35 @@ skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|Companion Agent|
+|Care Recipient|
 start
-:Scheduled Trigger (9:00 AM) or "Hai INGAT";
-:Call start_session() & Play Greeting (BM/EN/ZH/TA);
 
-|Elder|
-:Respond Verbally (Tablet / Smart Speaker);
+|INGAT System|
+:Start Companion Session (Idle);
+:Play Voice Greeting (Listening);
 
-|Companion Agent|
-if (Voice Response Captured?) then (No - 2 Prompts Missed)
-  :Log Missed Session & Reschedule Reminder;
+|Care Recipient|
+:Respond Verbally;
+
+|INGAT System|
+:Process Speech & Save Transcript (Processing);
+if (Risk Phrase Detected?) then ([Yes])
+  :Halt Session (CrisisHalted);
+  :Display Emergency Hotlines;
   stop
-endif
-:Transcribe (faster-whisper) & Extract Features (Praat/librosa);
-:Run SR-10 Risk-Phrase Classifier;
-if (RiskPhraseDetected?) then (Yes)
-  :Halt Standard Check-in Immediately;
-  :Display Emergency Hotlines on Tablet;
-  :Publish RiskPhraseDetected Event;
-  |Caregiver|
-  :Receive Immediate Crisis Alert;
-  stop
+else ([No])
+  :Generate & Play Voice Reply (<= 2s);
 endif
 
-|Companion Agent|
-:Generate Empathetic Reply + Claims Filter (SR-06);
-:Stream TTS Reply (<= 2.0s SLA, NFR-02);
-
-|Elder|
-if (Play Optional Cognitive Game?) then (Yes)
-  |Companion Agent|
-  :Execute UC05 Adaptive Micro-Game;
+|Care Recipient|
+if (Play Cognitive Game?) then ([Yes])
+  |INGAT System|
+  :Run UC05 Cognitive Game;
+else ([No])
 endif
 
-|Companion Agent|
-:Call record_assessment() (Raw Audio Purge <= 24h);
-:Publish AssessmentReady Event to Redis Streams;
+|INGAT System|
+:Save Cognitive Assessment (Recorded);
+:Complete Companion Session (Completed);
 stop
 @enduml

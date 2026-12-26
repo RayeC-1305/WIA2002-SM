@@ -1,0 +1,23 @@
+@startuml
+title sm04: ScreeningAppointment State Machine
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Drafted : createDraft()
+Drafted --> AwaitingApproval : displayApprovalCard()
+
+AwaitingApproval --> Booked : bookSlot() [approved <= 24h]
+AwaitingApproval --> Expired : markExpired() [declined or > 24h]
+
+Booked --> Cancelled : cancelAppointment()
+Booked --> Completed : reviewScreeningOutcome()
+
+Expired --> [*]
+Cancelled --> [*]
+Completed --> [*]
+@enduml

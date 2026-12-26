@@ -1,5 +1,5 @@
 @startuml
-mainframe sd UC12: Respond to Search Request (Ephemeral Scoped GPS — SR-08)
+mainframe sd UC12: Respond to Search Request
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
@@ -9,53 +9,43 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-actor "Vetted Community\nVolunteer" as Vol
-boundary "Flutter Mobile\nApp (Volunteer)" as UI
-boundary "HomeIoTMCP" as IoTMCP
-control "SafetyGateway" as Gate
-control "SafeReturnAgent" as Safe
-entity "Wandering\nIncident" as Inc
+actor "Vetted Volunteer" as VV
+boundary ":MobileAppUI" as UI
+control ":SafeReturnController" as Ctrl
+entity ":WanderingIncident" as Inc
 
-[-> UI : dispatchSearchAlert(areaRadius=1km, elderPhoto, scopedGpsToken)
+hnote over Inc : Tier3_VolunteerSearch
+[-> UI : displaySearchAlert()
 activate UI
-UI --> Vol : pushTier3EmergencyAlert()
-activate Vol
-Vol -> UI : openAlertAndViewLiveLocation()
-UI -> Gate : requestLocation(scopedGpsToken)
-activate Gate
+UI --> VV : pushSearchRequest()
+activate VV
 
-break Incident already closed / token revoked
-  Gate --> UI : 403 Forbidden (TokenRevoked)
-  UI --> Vol : display("Search closed — access ended")
+VV -> UI : openIncidentLocation()
+UI -> Ctrl : handleVolunteerResponse()
+activate Ctrl
+
+alt Volunteer declines or unavailable
+  Ctrl --> UI : keepAlertActive()
+  UI --> VV : showConfirmation()
+else Volunteer accepts search
+  Ctrl -> Inc : assignVolunteer()
+  activate Inc
+  Inc --> Ctrl : volunteerAssigned
+  deactivate Inc
+  UI --> VV : showLocationMap()
+
+  VV -> UI : confirmPersonFound()
+  UI -> Ctrl : handleVolunteerResponse()
+  Ctrl -> Inc : markResolved()
+  activate Inc
+  hnote over Inc : Resolved
+  Inc --> Ctrl : locationAccessRevoked
+  deactivate Inc
+  Ctrl --> UI : searchResolved()
+  UI --> VV : showConfirmation()
 end
 
-Gate -> IoTMCP : get_current_location(recipientId, incidentId)
-activate IoTMCP
-IoTMCP --> Gate : lat, lng, accuracy
-deactivate IoTMCP
-Gate --> UI : liveMapCoordinates
-deactivate Gate
-UI --> Vol : renderSearchMap()
-
-alt Volunteer unavailable / out of range
-  Vol -> UI : declineSearch(incidentId)
-  UI -> IoTMCP : recordDecline()
-  note right of IoTMCP : Alert stays active for\nother vetted volunteers
-else Volunteer accepts & locates Elder
-  Vol -> UI : acceptSearch(incidentId)
-  hnote over Inc : SearchAccepted
-  Vol -> UI : confirmElderFound(incidentId)
-  UI -> IoTMCP : reportRecovery(incidentId, volunteerId)
-  activate IoTMCP
-  IoTMCP --> Safe : elderLocated(incidentId)
-  hnote over Inc : ElderLocated
-  IoTMCP -> IoTMCP : revokeScopedGpsTokens() [SR-08]
-  activate IoTMCP #DBEAFE
-  deactivate IoTMCP
-  IoTMCP --> UI : tokenRevokedConfirmation
-  deactivate IoTMCP
-  UI --> Vol : display("Thank you. GPS access ended.")
-end
+deactivate Ctrl
 deactivate UI
-deactivate Vol
+deactivate VV
 @enduml

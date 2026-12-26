@@ -6,9 +6,11 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
-actor "Informal\nCaregiver" as Caregiver
-rectangle "INGAT Platform — Module 3" {
-  usecase "UC08: Manage Medication\n(FR-08)" as UC08
+actor "Caregiver" as CG
+actor "Care Recipient" as CR
+rectangle "INGAT System — Module 3: Cognitive Care & Clinical" {
+  usecase "UC08: Manage Medication" as UC08
 }
-Caregiver --> UC08
+CG -- UC08
+CR -- UC08
 @enduml

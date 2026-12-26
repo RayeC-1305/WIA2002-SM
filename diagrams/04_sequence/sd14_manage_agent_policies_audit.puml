@@ -1,5 +1,5 @@
 @startuml
-mainframe sd UC14: Manage Agent Policies & Audit Chain
+mainframe sd UC14: Manage Agent Policies & Audit
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
@@ -9,54 +9,59 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-actor "System\nAdministrator" as Admin
-boundary "Next.js Admin\nGovernance Portal" as Portal
-control "SafetyGateway\n(Policy Engine)" as Gate
-entity "Policy Config\nStore" as PolicyDB
-entity "AuditLog\n(Hash-Chained)" as Audit
+actor "System Administrator" as SA
+boundary ":WebPortalUI" as UI
+control ":SafetyGateway" as Gate
+entity ":PolicyAndAuditLog" as Log
 
-activate Admin
-Admin -> Portal : openGovernanceDashboard()
-activate Portal
-Portal -> Gate : fetchGatewayTelemetry()
-activate Gate
-Gate --> Portal : permittedVsBlocked403Stats
-deactivate Gate
-Portal --> Admin : displayTelemetry()
+hnote over Gate : Idle
+activate SA
+SA -> UI : openGovernancePortal()
+activate UI
+UI --> SA : displayPolicyDashboard()
 
-opt Update tool allow-list / rate limit / agent kill-switch
-  Admin -> Portal : submitUpdatePolicy(policyJson)
-  Portal -> Gate : updatePolicy(policyJson)
+opt Update safety policy or agent rules
+  SA -> UI : submitPolicyUpdate()
+  UI -> Gate : updatePolicy()
   activate Gate
-  Gate -> Gate : validatePolicySchema()
-  alt Valid policy schema
-    Gate -> PolicyDB : commitActivePolicy(policyJson)
-    Gate -> Audit : appendAdminAudit("policyUpdated")
-    Gate --> Portal : policyEnforcedLive
-  else Malformed policyJson
-    Gate --> Portal : 400 SchemaError (retain last valid)
+  hnote over Gate : Evaluating
+  Gate -> Gate : verifySafetyPolicy()
+  activate Gate #DBEAFE
+  deactivate Gate
+
+  alt Policy valid
+    Gate -> Log : savePolicy()
+    activate Log
+    Log --> Gate : policySaved
+    deactivate Log
+    Gate -> Log : appendEntry()
+    activate Log
+    Log --> Gate : entryLogged
+    deactivate Log
+    hnote over Gate : Audited
+    Gate --> UI : policyApplied()
+  else Policy invalid
+    hnote over Gate : Rejected
+    Gate --> UI : policyRejected()
   end
   deactivate Gate
 end
 
-Admin -> Portal : clickVerifyAuditChain()
-Portal -> Audit : verifyAuditChain()
-activate Audit
-Audit -> Audit : recomputeSequentialSha256(prevHash -> currentHash)
-activate Audit #DBEAFE
-deactivate Audit
-
-alt All hashes valid
-  hnote over Audit : ChainIntact
-  Audit --> Portal : verificationPass(entryCount)
-  Portal --> Admin : displayIntegrityGreen()
-else Hash mismatch detected — Tamper Event!
-  hnote over Audit : TamperAlert
-  Audit --> Portal : hashMismatch(entryId)
-  Portal -> Gate : lockLogSegment & triggerForensicExport()
-  Portal --> Admin : raiseSeverityAlert + 72hBreachRunbook()
+SA -> UI : requestAuditCheck()
+UI -> Gate : verifyAuditChain()
+activate Gate
+Gate -> Log : verifyIntegrity()
+activate Log
+alt Audit log intact
+  Log --> Gate : integrityValid
+  hnote over Gate : Audited
+else Tampering detected
+  Log --> Gate : integrityAlert
 end
-deactivate Audit
-deactivate Portal
-deactivate Admin
+deactivate Log
+Gate --> UI : auditResult
+deactivate Gate
+UI --> SA : showAuditResult()
+deactivate UI
+deactivate SA
 @enduml

@@ -1,5 +1,5 @@
 @startuml
-mainframe sd UC11: Coordinate Search (4-Tier Escalation — NFR-01 <= 120s)
+mainframe sd UC11: Coordinate Search
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
@@ -9,70 +9,66 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-control "SafeReturnAgent" as Safe
-boundary "HomeIoTMCP" as IoTMCP
-control "SafetyGateway\n(7-Check)" as Gate
-entity "Wandering\nIncident" as Inc
-entity "RedisEventBus" as Bus
-actor "INGAT Band\n(Elder)" as Band <<system>>
-actor "Informal\nCaregiver" as CG
-actor "Vetted\nVolunteer" as Vol
-actor "PDRM / 999" as Police <<system>>
+control ":SafeReturnController" as Ctrl
+control ":SafetyGateway" as Gate
+entity ":WanderingIncident" as Inc
+actor "Caregiver" as CG
+actor "Vetted Volunteer" as VV
 
-activate Safe
+activate Ctrl
+Ctrl -> Inc : updateTier()
+activate Inc
 hnote over Inc : Tier1_VoicePrompt
-Safe -> IoTMCP : play_audio(bandId, "Please return home", lang)
-activate IoTMCP
-IoTMCP -> Band : streamCalmingPrompt()
-deactivate IoTMCP
+Inc --> Ctrl : tier1Active
+deactivate Inc
+Ctrl -> Ctrl : triggerVoicePrompt()
+activate Ctrl #DBEAFE
+deactivate Ctrl
 
-alt Elder returns inside after voice prompt
-  hnote over Inc : ElderLocated
-else Elder remains outside
-  hnote over Inc : Tier2_FamilyAlerted
-  Safe -> IoTMCP : notify_caregiver(criticalPush + autoCall)
-  activate IoTMCP
-  IoTMCP -> CG : deliverCriticalAlert(liveLocation)
-  note right of CG : {t_exit..t_alert <= 120s (NFR-01, O3)}
-  deactivate IoTMCP
+alt Care Recipient returns inside safely
+  Ctrl -> Inc : markResolved()
+  hnote over Inc : Resolved
+else Continues outside safe zone
+  Ctrl -> Inc : updateTier()
+  hnote over Inc : Tier2_CaregiverAlert
+  Ctrl -> Ctrl : alertCaregiver()
+  Ctrl -> CG : sendWanderingAlert()
+  note right of CG : {<= 2 min caregiver alert SLA}
 
-  alt Caregiver acknowledges within 5 min
-    CG -> IoTMCP : acknowledgeAlert(incidentId)
-    IoTMCP --> Safe : caregiverHandling
-  else No ack after T_alert + 5 min
-    ref over Safe, Gate : SD-15 Confirm High-Risk Action (Pre-Consent)
-    Safe -> Gate : invoke(alert_volunteers, incidentId, radius=1km)
+  alt Caregiver acknowledges alert
+    CG -> Ctrl : acknowledgeIncident()
+    Ctrl -> Inc : markResolved()
+    hnote over Inc : Resolved
+  else No response after timeout
+    note right of VV : {<= 5 min volunteer escalation SLA}
+    ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<extend>>)
+    Ctrl -> Gate : verifySafetyPolicy()
     activate Gate
-    ref over Gate, IoTMCP : SD Safety Gateway 7-Check Pipeline
-    alt Pre-consent valid & rate limit OK (SPD SR-07)
-      hnote over Inc : Tier3_VolunteersDispatched
-      Gate -> IoTMCP : alert_volunteers(incidentId, scopedGpsToken)
-      IoTMCP -> Vol : dispatchSearchAlert(area, photo, ephemeralGPS)
-      ref over Vol, IoTMCP : SD-12 Respond to Search Request
-    else Pre-consent missing/revoked
-      Gate --> Safe : 403 Forbidden (ConsentBlocked)
-      Safe -> CG : retryAutoCall + promptDial999()
-    end
+    Gate -> Gate : validateApprovalToken()
+    activate Gate #DBEAFE
+    deactivate Gate
+    hnote over Gate : Validated
+    Gate --> Ctrl : escalationAllowed
     deactivate Gate
 
-    opt Elder unlocated after escalation window
-      hnote over Inc : Tier4_PoliceDossierGenerated
-      Safe -> Gate : invoke(create_police_report_pack, incidentId, confirmToken)
-      activate Gate
-      Gate -> IoTMCP : create_police_report_pack(incidentId)
-      IoTMCP -> Police : transmitMissingPersonPdf(familyConfirmed)
-      deactivate Gate
+    Ctrl -> Inc : updateTier()
+    hnote over Inc : Tier3_VolunteerSearch
+    Ctrl -> Ctrl : escalateToVolunteers()
+    Ctrl -> VV : sendSearchRequest()
+    ref over VV, Inc : sd UC12: Respond to Search Request
+
+    opt Still unlocated after search window
+      Ctrl -> Inc : updateTier()
+      hnote over Inc : Tier4_PoliceEscalation
+      Ctrl -> Ctrl : escalateToPolice()
     end
   end
 end
 
-hnote over Inc : ElderLocated
-Safe -> IoTMCP : close_incident(incidentId, "recovered")
-activate IoTMCP
-IoTMCP -> IoTMCP : revokeScopedGpsTokens() [SR-08]
-IoTMCP --> CG : notify("Elder safely located. Incident closed.")
-deactivate IoTMCP
+Ctrl -> Inc : closeIncident()
+activate Inc
 hnote over Inc : Closed
-Safe -> Bus : publish(IncidentClosed, incidentId, outcome)
-deactivate Safe
+Inc --> Ctrl : incidentClosed
+deactivate Inc
+deactivate Ctrl
 @enduml

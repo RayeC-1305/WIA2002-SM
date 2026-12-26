@@ -1,5 +1,5 @@
 @startuml
-mainframe sd UC03: Manage Consent (PDPA Amendment Act 2024 / Act A1727)
+mainframe sd UC03: Manage Consent
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
@@ -9,59 +9,48 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-actor "Informal\nCaregiver" as CG
-boundary "Privacy & Consent\nSettings UI" as UI
-control "Consent\nController" as Ctrl
-entity "ConsentRecord\n(PostgreSQL 16)" as DB
-control "SafetyGateway\n(Check 5)" as Gate
-entity "AuditLog\n(Hash-Chained)" as Audit
+actor "Caregiver" as CG
+boundary ":MobileAppUI" as UI
+control ":OnboardingAuthController" as Ctrl
+control ":SafetyGateway" as Gate
+entity ":ConsentRecord" as Consent
 
 activate CG
-CG -> UI : openPrivacyAndConsentSettings()
+CG -> UI : openConsentSettings()
 activate UI
-UI -> Ctrl : getActiveConsents(householdId)
+UI -> Ctrl : getConsents()
 activate Ctrl
-Ctrl -> DB : fetchConsentRecords(householdId)
-activate DB
-DB --> Ctrl : consentScopes[]
-deactivate DB
-Ctrl --> UI : plainLanguagePdpaSummaries[]
+Ctrl -> Consent : isActive()
+activate Consent
+Consent --> Ctrl : currentScopes
+deactivate Consent
+Ctrl --> UI : consentList
 deactivate Ctrl
-UI --> CG : displayScopeToggles()
+UI --> CG : displayConsentOptions()
 
-alt Grant / Update scope (incl. Tier 3 volunteer pre-consent)
-  CG -> UI : toggleScope(scope, isGranted=true)
-  hnote over DB : Granted
-else Revoke existing scope immediately
-  CG -> UI : revokeScope(scope)
-  UI --> CG : warnAffectedFeatures()
-  hnote over DB : Revoked
+alt Grant or update consent scope
+  CG -> UI : toggleConsent(granted=true)
+else Revoke consent scope
+  CG -> UI : toggleConsent(granted=false)
 end
 
-CG -> UI : confirmConsentChange()
-UI -> Ctrl : updateConsentRecord(householdId, scope, isGranted)
+UI -> Ctrl : updateConsent()
 activate Ctrl
-Ctrl -> DB : upsertWithTimestamp(consentRecord)
-activate DB
+Ctrl -> Consent : setConsent()
+activate Consent
+Consent --> Ctrl : saved
+deactivate Consent
 
-break Database write failure
-  DB --> Ctrl : writeError
-  Ctrl -> Ctrl : rollbackToConservativeState()
-  Ctrl --> UI : retryNotification()
-end
-
-DB --> Ctrl : committed
-deactivate DB
-Ctrl -> Gate : invalidateConsentCache(householdId)
+Ctrl -> Gate : recordAuditEntry()
 activate Gate
-Gate -> Audit : appendHashChainedEntry(consentChange)
-activate Audit
-Audit --> Gate : logCommitted
-deactivate Audit
+hnote over Gate : Evaluating
+Gate --> Ctrl : auditRecorded
+hnote over Gate : Audited
 deactivate Gate
-Ctrl --> UI : consentUpdated(timestamp)
+
+Ctrl --> UI : consentUpdated()
 deactivate Ctrl
-UI --> CG : displayConfirmation()
+UI --> CG : showConfirmation()
 deactivate UI
 deactivate CG
 @enduml

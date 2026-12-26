@@ -6,15 +6,13 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
-actor "Informal\nCaregiver" as Caregiver
-actor "PDRM / 999\nAuthorities" as PoliceSys <<system>>
-rectangle "INGAT Platform — Module 4" {
-  usecase "UC10: Detect Wandering" as UC10
-  usecase "UC11: Coordinate Search\n(FR-11 / Tiers 1-4)" as UC11
+actor "Caregiver" as CG
+actor "Vetted Volunteer" as VV
+rectangle "INGAT System — Module 4: Wandering & Safe-Return" {
+  usecase "UC11: Coordinate Search" as UC11
   usecase "UC15: Confirm High-Risk Action" as UC15
 }
-Caregiver --> UC11
-UC11 .> UC10 : <<extend>>
-UC11 ..> UC15 : <<include>>
-UC11 --> PoliceSys : Tier 4 (family confirmed)
+CG -- UC11
+VV -- UC11
+UC15 ..> UC11 : <<extend>>
 @enduml

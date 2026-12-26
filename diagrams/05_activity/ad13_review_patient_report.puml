@@ -8,26 +8,19 @@ skinparam ActivityBorderColor #1B365D
 
 |Clinician|
 start
-:Open Next.js Clinician Workspace (MMC Verified);
-:View Upcoming Screenings with Linked Reports;
-:Select Patient Report;
+:Select Patient Report in Web Portal;
 
-|Safety Gateway|
-:Check Active CLINIC_REPORT_SHARING Consent (PDPA);
-if (Consent Active?) then (No - Revoked)
-  :Log Denied Access & Hide Historical Data;
+|INGAT System|
+:Verify Patient Sharing Consent (Evaluating);
+if (Consent Active?) then ([No])
+  :Record Denied Audit Entry (Rejected);
+  :Display Access Denied Message;
+  stop
+else ([Yes])
+  :Record Authorised Audit Entry (Audited);
+  :Retrieve Weekly Cognitive Report;
   |Clinician|
-  :Request Renewed Consent at Reception;
+  :Review Trend Summary & Report Details;
   stop
 endif
-:Log Authorised Review in Hash-Chained AuditLog;
-
-|Clinician|
-:Inspect Drift Chart, Adherence & Incident History;
-if (External Clinic EHR Bridge Online?) then (Yes)
-  :Link / Export Summary to MOH / Private Clinic System;
-else (No)
-  :View Read-Only Encrypted PDF in Portal;
-endif
-stop
 @enduml

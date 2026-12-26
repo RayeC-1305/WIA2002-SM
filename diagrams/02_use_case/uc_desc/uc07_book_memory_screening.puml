@@ -6,15 +6,11 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
-actor "Informal\nCaregiver" as Caregiver
-actor "MOH / Private\nClinic Systems" as ClinicSys <<system>>
-rectangle "INGAT Platform — Module 3" {
-  usecase "UC06: Analyse Cognitive Trend" as UC06
-  usecase "UC07: Book Memory Screening\n(FR-07 / Book, Reschedule, Cancel)" as UC07
+actor "Caregiver" as CG
+rectangle "INGAT System — Module 3: Cognitive Care & Clinical" {
+  usecase "UC07: Book Memory Screening" as UC07
   usecase "UC15: Confirm High-Risk Action" as UC15
 }
-Caregiver --> UC07
-UC07 .> UC06 : <<extend>>
+CG -- UC07
 UC07 ..> UC15 : <<include>>
-UC07 --> ClinicSys
 @enduml

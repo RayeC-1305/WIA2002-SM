@@ -1,5 +1,5 @@
 @startuml
-mainframe sd UC02: Log In (OAuth 2.1 / OIDC / MyDigital ID)
+mainframe sd UC02: Log In
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
@@ -9,55 +9,39 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-actor "User\n(CG/Vol/Clin/Admin)" as User
-boundary "Client App\n(Flutter / Next.js)" as UI
-boundary "Keycloak /\nMyDigital ID" as IdP
-control "FastAPI Auth\nGateway" as GW
-entity "User Session\n& RBAC Store" as DB
+actor "User\n(All 5 Human Actors)" as User
+boundary ":MobileAppUI" as UI
+control ":OnboardingAuthController" as Ctrl
+entity ":HouseholdAccount" as Acc
 
-hnote over UI : LoggedOut
+note over UI : Clinician & System Administrator\nuse :WebPortalUI with identical flow
+hnote over Acc : LoggedOut
+
 activate User
-User -> UI : clickSignIn()
+User -> UI : submitCredentials()
 activate UI
-UI -> IdP : redirectOAuth2Pkce(clientId, scope="openid role")
-activate IdP
-hnote over IdP : Authenticating
+UI -> Ctrl : authenticateUser()
+activate Ctrl
+Ctrl -> Acc : verifyCredentials()
+activate Acc
 
-alt Trusted mobile biometric quick-unlock
-  User -> UI : approveBiometricPrompt()
-  UI -> IdP : exchangeRefreshToken()
-else Standard credentials / MyDigital ID MFA
-  User -> IdP : submitCredentialsOrApproveMyDigitalID()
+alt Valid credentials
+  Acc --> Ctrl : credentialsValid
+  deactivate Acc
+  Ctrl -> Ctrl : loadUserRole()
+  activate Ctrl #DBEAFE
+  deactivate Ctrl
+  hnote over Acc : Authenticated
+  Ctrl --> UI : authSuccess(role)
+  UI --> User : showDashboard()
+else Invalid credentials or max retries exceeded
+  Acc --> Ctrl : credentialsInvalid
+  hnote over Acc : Locked
+  Ctrl --> UI : authFailed()
+  UI --> User : showLoginError()
 end
 
-break Invalid credentials / MFA failure
-  IdP --> UI : authError("Lockout after max retries")
-  hnote over UI : AuthFailed
-  UI --> User : displayLoginError()
-end
-
-IdP --> UI : idToken + accessToken + refreshToken {<= 3s}
-deactivate IdP
-hnote over UI : VerifyingToken
-UI -> GW : requestDashboard(Bearer accessToken)
-activate GW
-GW -> GW : verifyJwtSignatureAndRoleClaim()
-activate GW #DBEAFE
-deactivate GW
-
-break Expired or tampered JWT
-  GW --> UI : 401 Unauthorized
-  UI --> User : forceReLogin()
-end
-
-GW -> DB : loadRolePermissions(userId, role)
-activate DB
-DB --> GW : rbacProfile
-deactivate DB
-GW --> UI : 200 OK (roleDashboardPayload)
-deactivate GW
-hnote over UI : Authenticated
-UI --> User : renderRoleWorkspace(role)
+deactivate Ctrl
 deactivate UI
 deactivate User
 @enduml

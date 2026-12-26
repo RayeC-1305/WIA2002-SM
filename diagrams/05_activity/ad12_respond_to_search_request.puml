@@ -6,31 +6,25 @@ skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|Volunteer|
+|INGAT System|
 start
-:Receive Tier 3 Search Alert (Area, Photo);
-:Open Alert in Flutter Mobile App;
+:Push Search Alert (Tier3_VolunteerSearch);
 
-|Safety Gateway|
-:Validate Ephemeral Scoped GPS Token (SR-08);
-if (Token Valid & Incident Open?) then (No - Closed/Revoked)
-  :Return 403 Forbidden (Access Ended);
+|Vetted Volunteer|
+:Open Search Request;
+if (Accept Search Request?) then ([No])
+  |INGAT System|
+  :Keep Alert Active for Other Volunteers;
+  stop
+else ([Yes])
+  |INGAT System|
+  :Assign Volunteer to Incident;
+  :Display Temporary Location Map;
+  |Vetted Volunteer|
+  :Search Area & Confirm Person Found;
+  |INGAT System|
+  :Mark Incident Resolved (Resolved);
+  :Revoke Temporary Location Access;
   stop
 endif
-
-|Volunteer|
-if (Available to Search?) then (No)
-  :Decline Alert (Remains Active for Others);
-  stop
-else (Yes)
-  :Accept Search & View Scoped Live GPS Map;
-  :Navigate Search Radius & Locate Elder;
-  :Tap Confirm Elder Found;
-endif
-
-|Home IoT MCP|
-:Notify Safe-Return Agent (elderLocated);
-:Immediately Revoke All Scoped GPS Tokens;
-:Confirm Access Ended to Volunteer & Caregiver;
-stop
 @enduml

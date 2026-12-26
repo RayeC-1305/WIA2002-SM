@@ -1,40 +1,25 @@
 @startuml
-title act UC10: Detect Wandering (FR-10 <= 90s & NFR-03 Offline Failsafe)
+title act UC10: Detect Wandering
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|IoT Sensors / INGAT Band|
+|Home IoT & INGAT Band|
 start
-:Detect DoorOpen, BedEmpty & GeofenceBreach;
-:Sign & Emit TelemetryEvent (X.509);
+:Emit Door / Motion / Geofence Telemetry;
 
-|RPi 5 Edge Hub|
-:Verify X.509 Signature (SPD SR-09);
-if (Signature Valid?) then (No)
-  :Reject Tampered Event & Log Security Alert;
-  stop
-endif
-if (Internet / Cloud Available?) then (No - Offline Failsafe)
-  :Run Local Deterministic Rules Engine;
-  :Sound Local Audible Siren;
-  :Send Direct 4G Backup SMS (Quectel EC25, NFR-03);
-  stop
-else (Yes - Cloud Online)
-  :Forward Telemetry via MQTT TLS 1.3;
-endif
-
-|Safe-Return Agent|
-:Create WanderingIncident (ExitDetected);
-:Call HomeIoTMCP.get_routine_model(elderId);
-:Evaluate DigitalTwinModel Anomaly Score (<= 90s, FR-10);
-if (anomalyScore >= threshold?) then (No - False Alarm)
+|INGAT System|
+:Receive Sensor Signal (Monitoring);
+:Update Latest Location & Verify Anomaly (Verifying);
+if (Wandering Confirmed <= 90s?) then ([No])
   :Log Normal Event & Return to Monitoring;
   stop
-else (Yes - Confirmed)
-  :Extend into UC11 (Coordinate Search);
+else ([Yes])
+  :Open Wandering Incident (Confirmed);
+  :Activate Band Alert State (AlertActive);
+  :Invoke UC11 Coordinate Search;
   stop
 endif
 @enduml

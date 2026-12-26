@@ -1,39 +1,27 @@
 @startuml
-title act UC05: Play Cognitive Game (<<extend>> UC04)
+title act UC05: Play Cognitive Game
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|Companion Agent|
+|INGAT System|
 start
-:Call get_baseline(recipientId);
-:Select Adaptive Micro-Game (Recall / Orientation / Naming);
-
+:Select Adaptive Micro-Game (PlayingGame);
 repeat
-  :Present Conversational Prompt (Preferred Language);
-  |Elder|
-  :Respond Verbally;
-  |Companion Agent|
-  if (Elder Says 'Stop' / Fatigued?) then (Yes)
-    :Express Appreciation & Save Partial Results;
-    stop
+  :Present Voice / Visual Prompt;
+  |Care Recipient|
+  :Provide Game Answer;
+  |INGAT System|
+  if (Stop Early Requested?) then ([Yes])
+    :Save Partial Session Result;
+    break
+  else ([No])
+    :Evaluate Answer & Record Score;
+    :Play Encouraging Feedback;
   endif
-  if (Audio Intelligible?) then (No)
-    :Repeat Prompt Once Clearly;
-    if (Still Unintelligible?) then (Yes)
-      :Skip Item Without Penalising Drift Score;
-    else (No)
-      :Score Accuracy & Hesitation Latency;
-    endif
-  else (Yes)
-    :Score Accuracy & Hesitation Latency (<= 2.0s);
-  endif
-  :Give Encouraging Feedback & Append to CognitiveSession;
-repeat while (3-5 Prompts Remaining?) is (Yes)
-
-:Merge Game Metrics into CognitiveSession;
-:Return to UC04 Step 6 (record_assessment);
+repeat while (More Prompts Remaining?) is ([Yes]) not ([No])
+:Complete Session (Completed);
 stop
 @enduml

@@ -1,0 +1,26 @@
+@startuml
+title sm02: CompanionSession State Machine
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Idle : createSession()
+Idle --> Listening : playGreeting()
+Listening --> Missed : noResponse()
+Listening --> Processing : processVoiceInput()
+
+Processing --> CrisisHalted : detectRiskPhrase() [risk detected]
+Processing --> Replying : generateReply() [<= 2s SLA]
+
+Replying --> PlayingGame : startCognitiveGame() [accepted]
+Replying --> Completed : completeSession() [declined]
+PlayingGame --> Completed : completeSession() [done or stopped]
+
+Missed --> [*]
+CrisisHalted --> [*]
+Completed --> [*]
+@enduml

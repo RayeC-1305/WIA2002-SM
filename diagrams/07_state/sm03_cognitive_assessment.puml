@@ -1,0 +1,23 @@
+@startuml
+title sm03: CognitiveAssessment State Machine
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Baseline : initialCalibration()
+Baseline --> Recorded : saveAssessment()
+Recorded --> Analysing : computeRollingMean()
+
+Analysing --> Normal : [within baseline range]
+Analysing --> DriftDetected : flagDrift() [significant deviation]
+
+Normal --> Reported : saveReport()
+DriftDetected --> Reported : saveReport()
+Reported --> Reviewed : getPatientReport() [consent valid]
+
+Reviewed --> [*]
+@enduml

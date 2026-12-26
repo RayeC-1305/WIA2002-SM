@@ -1,5 +1,5 @@
 @startuml
-mainframe sd UC13: Review Patient Report (Clinician Portal)
+mainframe sd UC13: Review Patient Report
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
@@ -9,47 +9,47 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-actor "Memory Clinic\nClinician" as Clin
-boundary "Next.js Clinician\nWeb Portal" as Portal
-control "SafetyGateway\n(Consent Check)" as Gate
-boundary "HealthRecords\nMCP" as HealthMCP
-boundary "ClinicBooking\nMCP" as ClinicMCP
-entity "AuditLog\n(Hash-Chained)" as Audit
+actor "Clinician" as CL
+boundary ":WebPortalUI" as UI
+control ":CareCoordinatorController" as Ctrl
+control ":SafetyGateway" as Gate
+entity ":WeeklyReport" as Rep
 
-activate Clin
-Clin -> Portal : openClinicWorkspace()
-activate Portal
-Portal -> ClinicMCP : read clinic://appointments/{id}
-activate ClinicMCP
-ClinicMCP --> Portal : upcomingScreeningsWithReports[]
-deactivate ClinicMCP
-Portal --> Clin : listBookedPatients()
+activate CL
+CL -> UI : selectPatientReport()
+activate UI
+UI -> Ctrl : getPatientReport()
+activate Ctrl
 
-Clin -> Portal : selectPatientReport(reportId)
-Portal -> Gate : checkConsent(patientId, "CLINIC_REPORT_SHARING")
+Ctrl -> Gate : verifyConsent()
 activate Gate
+hnote over Gate : Evaluating
 
-break Caregiver revoked clinic-sharing consent
-  Gate -> Audit : logDeniedAccess(clinicianId, reportId)
-  Gate --> Portal : 403 ConsentRevoked
-  Portal --> Clin : hideData & promptRenewConsent()
+break Patient sharing consent revoked
+  Gate -> Gate : recordAuditEntry()
+  activate Gate #DBEAFE
+  deactivate Gate
+  hnote over Gate : Rejected
+  Gate --> Ctrl : consentDenied
+  Ctrl --> UI : accessDenied()
+  UI --> CL : showAccessDenied()
 end
 
-Gate -> HealthMCP : read records://recipients/{id}/assessments
-activate HealthMCP
-HealthMCP --> Gate : longitudinalDriftData, adherence, incidents
-deactivate HealthMCP
-Gate -> Audit : logAuthorizedReview(clinicianId, reportId)
-Gate --> Portal : consentedReportBundle
+Gate -> Gate : recordAuditEntry()
+activate Gate #DBEAFE
+deactivate Gate
+hnote over Gate : Audited
+Gate --> Ctrl : consentValid
 deactivate Gate
 
-alt External clinic EHR bridge online
-  Portal -> ClinicMCP : syncNotesToExternalEHR()
-else External EHR bridge offline
-  Portal --> Clin : displayReadOnlyEncryptedPdf()
-end
+Ctrl -> Rep : fetchReport()
+activate Rep
+Rep --> Ctrl : reportBundle
+deactivate Rep
 
-Portal --> Clin : render30dDriftChartAndSummaries()
-deactivate Portal
-deactivate Clin
+Ctrl --> UI : displayPatientReports()
+deactivate Ctrl
+UI --> CL : displayReportDetails()
+deactivate UI
+deactivate CL
 @enduml

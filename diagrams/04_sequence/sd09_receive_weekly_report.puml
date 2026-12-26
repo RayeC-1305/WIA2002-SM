@@ -9,52 +9,54 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-control "CareCoordinator\nAgent" as Coord
-boundary "HealthRecords\nMCP" as HealthMCP
-entity "WeeklyReport" as Rep
-boundary "Caregiver Mobile\nApp (UI)" as UI
-actor "Informal\nCaregiver" as CG
+control ":CareCoordinatorController" as Ctrl
+entity ":CognitiveAssessment" as Assess
+entity ":WeeklyReport" as Rep
+boundary ":MobileAppUI" as UI
+actor "Caregiver" as CG
 
-[-> Coord : weeklyScheduleTriggered(Sunday 08:00)
-activate Coord
-hnote over Coord : AggregatingData
-Coord -> HealthMCP : generate_weekly_report(recipientId, weekStart)
-activate HealthMCP
+[-> Ctrl : generateWeeklyReport()
+activate Ctrl
+Ctrl -> Assess : computeRollingMean()
+activate Assess
+Assess --> Ctrl : weeklyMetrics
+deactivate Assess
 
-alt Zero check-ins recorded this week
-  HealthMCP --> Coord : partialReport("Insufficient cognitive data")
-else >= 1 check-in recorded
-  HealthMCP --> Coord : fullReport(scores, sleep, adherence, incidents)
+alt Sufficient weekly check-in data
+  Ctrl -> Rep : saveReport()
+  activate Rep
+  hnote over Assess : Reported
+  Rep --> Ctrl : reportSaved
+  deactivate Rep
+else Insufficient check-in data
+  Ctrl -> Rep : saveReport()
+  activate Rep
+  Rep --> Ctrl : partialReportSaved
+  deactivate Rep
 end
-deactivate HealthMCP
 
-Coord -> Coord : clinicalClaimsFilter(summaryText) [SR-06]
-activate Coord #DBEAFE
-deactivate Coord
-Coord -> Rep : persistWeeklyReport(summaryText, evidenceTrace)
-hnote over Rep : Generated
-Coord -> UI : sendPushNotification("Weekly Report Ready")
+Ctrl -> UI : displayWeeklyReport()
 activate UI
-UI --> CG : notifyReportAvailable()
-deactivate Coord
+UI --> CG : notifyReportReady()
+deactivate Ctrl
 
-CG -> UI : openWeeklyReport(reportId)
-UI -> HealthMCP : read records://recipients/{id}/assessments
-activate HealthMCP
-HealthMCP --> UI : reportPayload + trendCharts
-deactivate HealthMCP
-UI --> CG : displayReportDashboard()
+activate CG
+CG -> UI : openWeeklyReport()
+UI -> Rep : fetchReport()
+activate Rep
+Rep --> UI : reportData
+deactivate Rep
+UI --> CG : showDashboard()
 
-opt Caregiver exports PDF for clinic
-  CG -> UI : tapExportForClinic()
-  UI -> Rep : exportForClinic()
-  alt Export succeeds
-    Rep --> UI : signedPdfFile
-    UI --> CG : downloadClinicalPdf()
-  else PDF service unavailable
-    Rep --> UI : exportServiceError
-    UI --> CG : displayCachedErrorWithRetry()
-  end
+opt Export report as PDF
+  CG -> UI : requestPdfExport()
+  UI -> Rep : exportPdf()
+  activate Rep
+  Rep --> UI : pdfFile
+  deactivate Rep
+  UI --> CG : showConfirmation()
 end
+
 deactivate UI
+deactivate CG
 @enduml

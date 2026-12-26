@@ -6,13 +6,13 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
-actor "Informal\nCaregiver" as Caregiver
-rectangle "INGAT Platform — Module 4" {
+actor "Caregiver" as CG
+rectangle "INGAT System — Shared High-Risk Gate" {
   usecase "UC07: Book Memory Screening" as UC07
   usecase "UC11: Coordinate Search" as UC11
-  usecase "UC15: Confirm High-Risk Action\n(FR-15 / 24h Token or Pre-Consent)" as UC15
+  usecase "UC15: Confirm High-Risk Action" as UC15
 }
-Caregiver --> UC15
+CG -- UC15
 UC07 ..> UC15 : <<include>>
-UC11 ..> UC15 : <<include>>
+UC15 ..> UC11 : <<extend>>
 @enduml

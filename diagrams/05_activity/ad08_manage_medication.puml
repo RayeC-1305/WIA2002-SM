@@ -8,27 +8,25 @@ skinparam ActivityBorderColor #1B365D
 
 |Caregiver|
 start
-:Open Medication Manager (Flutter App);
-:Create or Edit MedicationPlan (Drug, Dose, Cron);
+:Enter Medication Name, Dosage & Schedule;
 
 |INGAT System|
-if (Valid Cron Schedule Syntax?) then (No)
-  :Reject Submission & Prompt Valid Time;
-  stop
-endif
-:Persist MedicationPlan in PostgreSQL 16;
-:Wait Until Scheduled Dose Time;
-:Send Gentle Reminder Notification;
+:Save Medication Plan;
+:Display Scheduled Reminder at Due Time;
 
-|Caregiver|
-if (Dose Taken?) then (Yes)
-  :Log Adherence (taken=true);
-else (No - Missed / Skipped)
-  :Log Adherence (taken=false + Optional Note);
+|Care Recipient|
+:Receive Medication Reminder;
+if (Dose Taken?) then ([Yes])
+  :Confirm Dose Taken;
+  |INGAT System|
+  :Record Dose as Taken;
+else ([No])
+  |Caregiver|
+  :Mark Dose Missed / Skipped;
+  |INGAT System|
+  :Record Dose as Missed;
 endif
-
-|Care Coordinator Agent|
-:Call log_medication_event() & Update 7-Day Adherence %;
-:Include Compliance Stats in WeeklyReport (UC09);
+:Update Adherence Rate;
+:Display Confirmation;
 stop
 @enduml

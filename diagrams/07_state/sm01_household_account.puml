@@ -1,0 +1,25 @@
+@startuml
+title sm01: HouseholdAccount State Machine
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Pending : createAccount()
+Pending --> Active : activate() [details valid]
+
+state Active {
+  [*] --> LoggedOut
+  LoggedOut --> Authenticated : authenticateUser() [credentials valid]
+  Authenticated --> LoggedOut : logout()
+  LoggedOut --> Locked : maxAttemptsExceeded()
+  Locked --> LoggedOut : unlockTimeout()
+}
+
+Active --> Suspended : adminSuspend()
+Suspended --> Active : adminReactivate()
+Active --> [*] : closeAccount()
+@enduml

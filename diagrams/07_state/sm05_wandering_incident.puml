@@ -1,0 +1,31 @@
+@startuml
+title sm05: WanderingIncident State Machine
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Monitoring : systemReady()
+Monitoring --> Verifying : receiveSensorSignal()
+Verifying --> Monitoring : logNormalEvent() [false alarm]
+Verifying --> Confirmed : openIncident() [<= 90s SLA]
+
+state Escalating {
+  [*] --> Tier1_VoicePrompt
+  Tier1_VoicePrompt --> Tier2_CaregiverAlert : alertCaregiver() [<= 2 min]
+  Tier2_CaregiverAlert --> Tier3_VolunteerSearch : escalateToVolunteers() [<= 5 min, approved]
+  Tier3_VolunteerSearch --> Tier4_PoliceEscalation : escalateToPolice() [still unlocated]
+}
+
+Confirmed --> Tier1_VoicePrompt : triggerVoicePrompt()
+Tier1_VoicePrompt --> Resolved : markResolved() [returned inside]
+Tier2_CaregiverAlert --> Resolved : markResolved() [caregiver ack]
+Tier3_VolunteerSearch --> Resolved : markResolved() [volunteer found]
+Tier4_PoliceEscalation --> Resolved : markResolved() [located]
+
+Resolved --> Closed : closeIncident()
+Closed --> [*]
+@enduml

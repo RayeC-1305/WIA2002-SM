@@ -1,0 +1,38 @@
+@startuml
+title td05: UC15 Confirm High-Risk Action — Token Validation & Audit Anchoring
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+robust "SafetyGateway" as GATE
+robust "ConfirmationToken" as TOK
+robust "PolicyAndAuditLog" as LOG
+
+@0
+GATE is Idle
+TOK is None
+LOG is Idle
+
+@1
+GATE is Evaluating
+TOK is None
+
+@2
+GATE is AwaitingApproval
+TOK is Issued
+
+@4
+GATE is Validated
+TOK is Consumed
+LOG is Appending
+
+@5
+GATE is Audited
+LOG is Anchored
+
+@6
+GATE is Idle
+LOG is Idle
+
+TOK@2 <-> @4 : Single-use atomic validation
+LOG@4 <-> @5 : Immutable audit anchoring
+@enduml

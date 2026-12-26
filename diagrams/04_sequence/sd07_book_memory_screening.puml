@@ -1,5 +1,5 @@
 @startuml
-mainframe sd UC07: Book Memory Screening (Book / Reschedule / Cancel)
+mainframe sd UC07: Book Memory Screening
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
@@ -9,62 +9,63 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-control "CareCoordinator\nAgent" as Coord
-boundary "ClinicBooking\nMCP" as ClinicMCP
-boundary "Caregiver Mobile\nApp" as App
-actor "Informal\nCaregiver" as CG
-control "SafetyGateway\n(7-Check)" as Gate
-boundary "HealthRecords\nMCP" as HealthMCP
-entity "ClinicAppointment" as Appt
+actor "Caregiver" as CG
+boundary ":MobileAppUI" as UI
+control ":CareCoordinatorController" as Ctrl
+control ":SafetyGateway" as Gate
+entity ":ScreeningAppointment" as Appt
 
-activate Coord
+activate Ctrl
+Ctrl -> Ctrl : findScreeningSlots()
+activate Ctrl #DBEAFE
+deactivate Ctrl
+
+Ctrl -> Appt : createDraft()
+activate Appt
 hnote over Appt : Drafted
-Coord -> ClinicMCP : find_slots(clinic_type="MemoryClinic", near_postcode)
-activate ClinicMCP
-ClinicMCP --> Coord : availableSlots[]
-deactivate ClinicMCP
+Appt --> Ctrl : draftCreated
+deactivate Appt
 
-Coord -> App : sendRecommendation(slots[], evidenceTrace)
-activate App
+Ctrl -> UI : displayApprovalCard()
+activate UI
 hnote over Appt : AwaitingApproval
-App --> CG : displayApprovalCard() {24h TTL}
+UI --> CG : promptApproval()
+note right of UI : {24h approval expiry}
 
-ref over CG, Gate : SD-15 Confirm High-Risk Action (<<include>>)
+ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<include>>)
 
-alt Approved within 24h -> ConfirmationToken issued
-  CG -> App : tapApprove(slotId)
-  App --> Coord : signedConfirmationToken
-  deactivate App
-
-  Coord -> Gate : invoke(book_appointment, slotId, token)
+alt Approved within 24h
+  CG -> UI : approveBooking()
+  UI -> Ctrl : confirmScreeningBooking()
+  Ctrl -> Gate : validateApprovalToken()
   activate Gate
-  ref over Gate, ClinicMCP : SD Safety Gateway 7-Check Pipeline
-  alt All checks pass
-    Gate -> ClinicMCP : book_appointment(slotId, recipientId)
-    activate ClinicMCP
-    ClinicMCP --> Gate : bookingRefNo
-    deactivate ClinicMCP
+  Gate -> Gate : verifySafetyPolicy()
+  activate Gate #DBEAFE
+  deactivate Gate
+
+  alt Token valid and slot available
+    Gate --> Ctrl : approved
+    deactivate Gate
+    Ctrl -> Appt : bookSlot()
+    activate Appt
     hnote over Appt : Booked
-    Gate --> Coord : 200 OK (bookingRefNo)
-  else Slot taken or check failed
-    Gate --> Coord : 403 / ConflictError
-    Coord -> ClinicMCP : find_slots() (re-query)
+    Appt --> Ctrl : bookingRef
+    deactivate Appt
+    Ctrl -> UI : showConfirmation()
+    UI --> CG : bookingConfirmed()
+  else Slot unavailable or token invalid
+    Gate --> Ctrl : rejected
+    Ctrl -> UI : showValidationError()
+    UI --> CG : offerAlternativeSlots()
   end
-  deactivate Gate
-
-  Coord -> Gate : invoke(share_report_with_clinic, reportId, clinicId, token)
-  activate Gate
-  Gate -> HealthMCP : share_report_with_clinic(reportId, clinicId)
-  activate HealthMCP
-  HealthMCP --> Gate : secureReportUrl
-  deactivate HealthMCP
-  Gate --> Coord : 200 OK (reportShared)
-  deactivate Gate
-
-  Coord -> App : notify("Screening booked & report shared. Ref: " + refNo)
 else Declined or 24h expired
+  Ctrl -> Appt : markExpired()
+  activate Appt
   hnote over Appt : Expired
-  Coord -> Coord : logUnactionedRecommendation()
+  Appt --> Ctrl : closed
+  deactivate Appt
 end
-deactivate Coord
+
+deactivate UI
+deactivate Ctrl
 @enduml

@@ -1,41 +1,37 @@
 @startuml
-title act UC07: Book Memory Screening (Book / Reschedule / Cancel)
+title act UC07: Book Memory Screening
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|Care Coordinator Agent|
+|INGAT System|
 start
-:Call ClinicBookingMCP.find_slots(area);
-:Send Approval Card with Evidence Trace to Caregiver;
+:Find Available Screening Slots;
+:Create Appointment Draft (Drafted);
+:Send Approval Card (AwaitingApproval, 24h Expiry);
 
 |Caregiver|
-if (Approve Within 24h?\n(UC15 <<include>>)) then (No - Declined / Expired)
-  |Care Coordinator Agent|
-  :Expire Pending Request & Log Unactioned Recommendation;
+:Review Recommended Clinic & Slot;
+if (Approve Within 24h?) then ([No / Expired])
+  |INGAT System|
+  :Mark Appointment Expired;
   stop
-else (Yes)
-  |Caregiver|
-  :Issue Single-Use ConfirmationToken (24h TTL);
+else ([Yes])
+  :Submit High-Risk Approval (UC15);
+  |INGAT System|
+  :Validate Token & Safety Policy;
+  if (Token Valid & Slot Available?) then ([Yes])
+    :Book Screening Slot (Booked);
+    :Send Booking Confirmation;
+    |Caregiver|
+    :View Confirmed Appointment;
+    stop
+  else ([No])
+    |INGAT System|
+    :Prompt Alternative Slot Selection;
+    stop
+  endif
 endif
-
-|Safety Gateway|
-:Run 7-Check Pipeline for book_appointment;
-if (All Checks Pass?) then (No)
-  :Log Blocked Attempt (403) & Notify Caregiver;
-  stop
-endif
-:Execute ClinicBookingMCP.book_appointment(slotId);
-:Run 7-Check Pipeline for share_report_with_clinic;
-if (All Checks Pass?) then (No)
-  :Log Blocked Attempt (403) & Notify Caregiver;
-  stop
-endif
-:Execute HealthRecordsMCP.share_report_with_clinic();
-
-|Caregiver|
-:Receive Booking Ref & Calendar Reminder;
-stop
 @enduml

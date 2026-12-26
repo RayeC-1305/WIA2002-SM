@@ -1,6 +1,0 @@
-<map id="sd02_log_in_map" name="sd02_log_in_map">
-<area shape="rect" id="id1" href="Expired" title="Expired" alt="" coords="238,1444,426,1470"/>
-<area shape="rect" id="id2" href="Invalid" title="Invalid" alt="" coords="238,851,503,877"/>
-<area shape="rect" id="id3" href="Standard" title="Standard" alt="" coords="52,729,379,755"/>
-<area shape="rect" id="id4" href="Trusted" title="Trusted" alt="" coords="198,575,529,601"/>
-</map>

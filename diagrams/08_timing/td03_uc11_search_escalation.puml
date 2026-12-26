@@ -1,0 +1,41 @@
+@startuml
+title td03: UC11 Coordinate Search — Caregiver (<= 2 min) & Volunteer (<= 5 min) SLAs
+mode compact
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+concise "WanderingIncident" as INC
+concise "Caregiver" as CG
+concise "Vetted Volunteer" as VV
+
+scale 60 as 85 pixels
+
+@0
+INC is "Tier1 Prompt"
+CG is "Idle"
+VV is "Idle"
+
+@90
+INC is "Tier2 Alert"
+CG is "AlertSent"
+
+@180
+CG is "Notified"
+
+@300
+INC is "Tier3 Search"
+VV is "Dispatched"
+
+@540
+INC is "Resolved"
+CG is "Resolved"
+VV is "Found"
+
+@630
+INC is "Closed"
+
+@720
+
+CG@0 <-> @90 : <= 2 min caregiver alert
+VV@0 <-> @300 : <= 5 min volunteer broadcast
+@enduml

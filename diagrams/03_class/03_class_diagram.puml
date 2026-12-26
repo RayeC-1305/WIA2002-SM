@@ -1,0 +1,361 @@
+@startuml
+title Unified Class Diagram — INGAT System (BCE Traceable to SD01–SD15)
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1B365D
+skinparam ArrowFontSize 9
+skinparam ArrowFontColor #1B365D
+skinparam nodesep 30
+skinparam ranksep 68
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1B365D
+  HeaderBackgroundColor #EDF2F8
+  FontSize 10
+}
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+  FontColor #1B365D
+  FontStyle bold
+}
+
+' ============================================================
+' Column 1: External Actors (6) + Abstract UserProfile
+' ============================================================
+package "External Actors (6)" as PKG_A {
+  abstract class UserProfile <<entity>> {
+    - userId: String
+    - fullName: String
+    - role: String
+    - preferredLanguage: String
+    + getRolePermissions(): String
+  }
+  class SystemAdministrator <<actor>>
+  class Clinician <<actor>>
+  class Caregiver <<actor>> {
+    + acknowledgeIncident(): void
+  }
+  class VettedVolunteer <<actor>>
+  class CareRecipient <<actor>>
+  class HomeIoTAndBand <<actor>> {
+    + emitTelemetry(): void
+  }
+}
+
+' ============================================================
+' Column 2: Boundary Classes (4)
+' ============================================================
+package "Boundary Classes (4)" as PKG_B {
+  class WebPortalUI <<boundary>> {
+    + showLoginError(): void
+    + showDashboard(): void
+    + selectPatientReport(): void
+    + displayPatientReports(): void
+    + displayReportDetails(): void
+    + showAccessDenied(): void
+    + openGovernancePortal(): void
+    + displayPolicyDashboard(): void
+    + submitPolicyUpdate(): void
+    + requestAuditCheck(): void
+    + showAuditResult(): void
+  }
+  class MobileAppUI <<boundary>> {
+    + openRegistration(): void
+    + displayForm(): void
+    + submitHouseholdDetails(): void
+    + showValidationError(): void
+    + showConfirmation(): void
+    + submitCredentials(): void
+    + showLoginError(): void
+    + showDashboard(): void
+    + openConsentSettings(): void
+    + displayConsentOptions(): void
+    + toggleConsent(granted: Boolean): void
+    + displayTrendAlert(): void
+    + displayApprovalCard(): void
+    + approveBooking(): void
+    + submitApproval(): void
+    + submitMedicationSchedule(): void
+    + displayMedicationReminder(): void
+    + confirmDoseTaken(): void
+    + markDoseMissed(): void
+    + displayWeeklyReport(): void
+    + openWeeklyReport(): void
+    + requestPdfExport(): void
+    + displaySearchAlert(): void
+    + openIncidentLocation(): void
+    + showLocationMap(): void
+    + confirmPersonFound(): void
+  }
+  class ElderTabletUI <<boundary>> {
+    + playGreeting(): void
+    + speakResponse(): void
+    + playVoiceReply(): void
+    + displayGamePrompt(): void
+    + answerPrompt(): void
+    + playGameFeedback(): void
+    + displayEmergencyHotlines(): void
+  }
+  class IoTSensorInterface <<boundary>> {
+    + receiveSensorSignal(): void
+  }
+}
+
+' ============================================================
+' Column 3: Control Classes (5)
+' ============================================================
+package "Control Classes (5)" as PKG_C {
+  class SafetyGateway <<control>> {
+    + requestApproval(): void
+    + verifySafetyPolicy(): Boolean
+    + validateApprovalToken(): Boolean
+    + verifyConsent(): Boolean
+    + updatePolicy(): void
+    + verifyAuditChain(): Boolean
+    + recordAuditEntry(): void
+  }
+  class CareCoordinatorController <<control>> {
+    + analyseCognitiveTrend(): void
+    + findScreeningSlots(): List
+    + confirmScreeningBooking(): void
+    + saveMedicationPlan(): void
+    + triggerMedicationReminder(): void
+    + logMedicationIntake(): void
+    + generateWeeklyReport(): void
+    + getPatientReport(): void
+  }
+  class OnboardingAuthController <<control>> {
+    + registerHousehold(): void
+    + validateDetails(): Boolean
+    + authenticateUser(): Boolean
+    + loadUserRole(): String
+    + getConsents(): List
+    + updateConsent(): void
+  }
+  class CompanionController <<control>> {
+    + startCheckIn(): void
+    + processVoiceInput(): void
+    + detectRiskPhrase(): Boolean
+    + generateReply(): String
+    + startCognitiveGame(): void
+    + evaluateGameAnswer(): void
+  }
+  class SafeReturnController <<control>> {
+    + evaluateWanderingRisk(): void
+    + logNormalEvent(): void
+    + triggerVoicePrompt(): void
+    + alertCaregiver(): void
+    + acknowledgeIncident(): void
+    + escalateToVolunteers(): void
+    + escalateToPolice(): void
+    + handleVolunteerResponse(): void
+    + sendWanderingAlert(): void
+    + sendSearchRequest(): void
+  }
+}
+
+' ============================================================
+' Column 4: Entity Classes (11 + UserProfile)
+' ============================================================
+package "Entity Classes (11 + UserProfile)" as PKG_E {
+  class PolicyAndAuditLog <<entity>> {
+    - entryId: String
+    - policyRule: String
+    - actionName: String
+    - decision: String
+    - hashValue: String
+    + savePolicy(): void
+    + appendEntry(): void
+    + verifyIntegrity(): Boolean
+  }
+  class ConfirmationToken <<entity>> {
+    - tokenId: String
+    - actionScope: String
+    - expiresAt: DateTime
+    - isUsed: Boolean
+    + issueToken(): String
+    + validateAndConsume(): Boolean
+  }
+  class ConsentRecord <<entity>> {
+    - consentId: String
+    - scope: String
+    - isGranted: Boolean
+    - updatedAt: DateTime
+    + setConsent(): void
+    + isActive(): Boolean
+  }
+  class HouseholdAccount <<entity>> {
+    - householdId: String
+    - address: String
+    - geofenceRadiusM: Float
+    - status: String
+    + createAccount(): void
+    + activate(): void
+    + verifyCredentials(): Boolean
+  }
+  class ScreeningAppointment <<entity>> {
+    - appointmentId: String
+    - clinicName: String
+    - scheduledDate: DateTime
+    - bookingRef: String
+    - status: String
+    + createDraft(): void
+    + bookSlot(): String
+    + markExpired(): void
+  }
+  class MedicationPlan <<entity>> {
+    - planId: String
+    - medicationName: String
+    - dosage: String
+    - scheduleTime: String
+    - adherenceRate: Float
+    + savePlan(): void
+    + recordDose(): void
+  }
+  class WeeklyReport <<entity>> {
+    - reportId: String
+    - weekStart: Date
+    - summaryText: String
+    - adherenceRate: Float
+    + saveReport(): void
+    + fetchReport(): WeeklyReport
+    + exportPdf(): File
+  }
+  class CognitiveAssessment <<entity>> {
+    - assessmentId: String
+    - compositeScore: Float
+    - baselineZScore: Float
+    - driftDetected: Boolean
+    - status: String
+    + saveAssessment(): void
+    + computeRollingMean(): Float
+    + flagDrift(): void
+  }
+  class CompanionSession <<entity>> {
+    - sessionId: String
+    - language: String
+    - transcript: String
+    - riskDetected: Boolean
+    - status: String
+    + createSession(): void
+    + saveTranscript(): void
+    + addGameScore(): void
+    + saveSessionResult(): void
+    + haltForCrisis(): void
+    + completeSession(): void
+  }
+  class WanderingIncident <<entity>> {
+    - incidentId: String
+    - anomalyScore: Float
+    - escalationTier: Int
+    - status: String
+    + openIncident(): void
+    + updateTier(): void
+    + assignVolunteer(): void
+    + markResolved(): void
+    + closeIncident(): void
+  }
+  class INGATBand <<entity>> {
+    - deviceId: String
+    - batteryPct: Int
+    - lastLatitude: Double
+    - lastLongitude: Double
+    - status: String
+    + pairDevice(): Boolean
+    + updateLocation(): void
+  }
+}
+
+' ============================================================
+' Vertical Ordering Inside Each Column (aligned row-for-row!)
+' ============================================================
+' Match vertical row order across all 4 columns (minimises wire length!)
+CareRecipient -[hidden]right- SystemAdministrator
+SystemAdministrator -[hidden]right- Clinician
+Clinician -[hidden]right- Caregiver
+Caregiver -[hidden]right- VettedVolunteer
+VettedVolunteer -[hidden]right- HomeIoTAndBand
+
+ElderTabletUI -[hidden]right- WebPortalUI
+WebPortalUI -[hidden]right- MobileAppUI
+MobileAppUI -[hidden]right- IoTSensorInterface
+
+CompanionController -[hidden]right- SafetyGateway
+SafetyGateway -[hidden]right- CareCoordinatorController
+CareCoordinatorController -[hidden]right- OnboardingAuthController
+OnboardingAuthController -[hidden]right- SafeReturnController
+
+CompanionSession -[hidden]right- CognitiveAssessment
+CognitiveAssessment -[hidden]right- PolicyAndAuditLog
+PolicyAndAuditLog -[hidden]right- ConfirmationToken
+ConfirmationToken -[hidden]right- ScreeningAppointment
+ScreeningAppointment -[hidden]right- MedicationPlan
+MedicationPlan -[hidden]right- WeeklyReport
+WeeklyReport -[hidden]right- ConsentRecord
+ConsentRecord -[hidden]right- HouseholdAccount
+HouseholdAccount -[hidden]right- WanderingIncident
+WanderingIncident -[hidden]right- INGATBand
+
+' ============================================================
+' Actor Inheritance (local inside External Actors)
+' ============================================================
+UserProfile <|-- SystemAdministrator
+UserProfile <|-- Clinician
+UserProfile <|-- Caregiver
+UserProfile <|-- VettedVolunteer
+UserProfile <|-- CareRecipient
+
+' ============================================================
+' Clean Left -> Right BCE Flow
+' ============================================================
+SystemAdministrator --> WebPortalUI
+Clinician --> WebPortalUI
+Caregiver --> MobileAppUI
+VettedVolunteer --> MobileAppUI
+CareRecipient --> ElderTabletUI
+HomeIoTAndBand --> IoTSensorInterface
+
+WebPortalUI ..> SafetyGateway
+WebPortalUI ..> CareCoordinatorController
+MobileAppUI ..> SafetyGateway
+MobileAppUI ..> CareCoordinatorController
+MobileAppUI ..> OnboardingAuthController
+MobileAppUI ..> SafeReturnController
+ElderTabletUI ..> CompanionController
+IoTSensorInterface ..> SafeReturnController
+
+SafetyGateway --> PolicyAndAuditLog
+SafetyGateway --> ConfirmationToken
+SafetyGateway --> ConsentRecord
+
+OnboardingAuthController --> ConsentRecord
+OnboardingAuthController --> HouseholdAccount
+
+CareCoordinatorController --> ScreeningAppointment
+CareCoordinatorController --> MedicationPlan
+CareCoordinatorController --> WeeklyReport
+CareCoordinatorController --> CognitiveAssessment
+
+CompanionController --> CognitiveAssessment
+CompanionController --> CompanionSession
+
+SafeReturnController --> WanderingIncident
+SafeReturnController --> INGATBand
+
+' ============================================================
+' Domain Multiplicities (local inside Entity layer)
+' ============================================================
+HouseholdAccount "1" *-- "0..*" ConsentRecord : governs
+HouseholdAccount "1" *-- "0..*" INGATBand : pairs
+CompanionSession "1" -- "0..1" CognitiveAssessment : produces
+CognitiveAssessment "1..*" -- "0..*" WeeklyReport : summarisedIn
+
+legend bottom
+  **Domain ownership multiplicities:**  HouseholdAccount 1 — 1..* Caregiver (managedBy)  |  HouseholdAccount 1 — 1 CareRecipient (supports)  |  WanderingIncident 0..* — 0..* VettedVolunteer (searchedBy)
+endlegend
+@enduml

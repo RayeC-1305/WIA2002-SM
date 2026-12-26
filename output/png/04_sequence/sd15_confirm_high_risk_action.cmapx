@@ -1,8 +1,0 @@
-<map id="sd15_confirm_high_risk_action_map" name="sd15_confirm_high_risk_action_map">
-<area shape="rect" id="id1" href="Caregiver" title="Caregiver" alt="" coords="219,488,321,514"/>
-<area shape="rect" id="id2" href="Token" title="Token" alt="" coords="1604,1428,1767,1455"/>
-<area shape="rect" id="id3" href="Caregiver" title="Caregiver" alt="" coords="72,831,311,857"/>
-<area shape="rect" id="id4" href="Expired" title="Expired" alt="" coords="1458,1678,1823,1704"/>
-<area shape="rect" id="id5" href="Emergency" title="Emergency" alt="" coords="52,1065,492,1091"/>
-<area shape="rect" id="id6" href="Interactive" title="Interactive" alt="" coords="198,317,852,343"/>
-</map>

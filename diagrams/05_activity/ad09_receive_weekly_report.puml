@@ -6,28 +6,24 @@ skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|Care Coordinator Agent|
+|INGAT System|
 start
-:Weekly Scheduled Job (Sunday 08:00);
-:Call generate_weekly_report(recipientId, weekStart);
-if (>= 1 Check-in This Week?) then (Yes)
-  :Aggregate Scores, Sleep, Adherence & Incidents;
-else (No)
-  :Mark Cognitive Section "Insufficient Data";
+:Aggregate Weekly Check-in & Adherence Data;
+if (Sufficient Data Available?) then ([Yes])
+  :Generate Full Weekly Report (Reported);
+else ([No])
+  :Generate Partial Summary Report;
 endif
-:Run Clinical Claims Boundary Filter (SR-06);
-:Persist WeeklyReport & Send Push Notification;
+:Notify Caregiver Report Is Ready;
 
 |Caregiver|
-:Open Weekly Report in Flutter App;
-if (Export PDF for Clinic?) then (Yes)
+:Open Weekly Report Dashboard;
+if (Export PDF?) then ([Yes])
   |INGAT System|
-  :Call WeeklyReport.exportForClinic();
-  if (Export Service Available?) then (Yes)
-    :Deliver Signed Clinical PDF;
-  else (No)
-    :Show Cached Error & Retry Option;
-  endif
+  :Generate Clinical PDF File;
+  |Caregiver|
+  :Download PDF Report;
+else ([No])
 endif
 stop
 @enduml

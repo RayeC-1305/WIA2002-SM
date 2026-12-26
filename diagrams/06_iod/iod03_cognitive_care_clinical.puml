@@ -1,0 +1,23 @@
+@startuml
+title iod Module 3: Cognitive Care & Clinical
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+start
+fork
+  :<<ref>>\n**sd UC08: Manage Medication**;
+fork again
+  :<<ref>>\n**sd UC06: Analyse Cognitive Trend**;
+  if (Significant Drift Detected?) then ([Yes])
+    :<<ref>>\n**sd UC07: Book Memory Screening**\n(includes **sd UC15**);
+    :<<ref>>\n**sd UC13: Review Patient Report**;
+  else ([No])
+  endif
+fork again
+  :<<ref>>\n**sd UC09: Receive Weekly Report**;
+end fork
+stop
+@enduml

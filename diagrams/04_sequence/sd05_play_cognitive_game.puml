@@ -1,5 +1,5 @@
 @startuml
-mainframe sd UC05: Play Cognitive Game (<<extend>> UC04)
+mainframe sd UC05: Play Cognitive Game
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
@@ -9,51 +9,43 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-actor "Care Recipient\n(Elder)" as Elder
-boundary "Elder Tablet /\nSpeaker Voice UI" as UI
-control "CompanionAgent" as Comp
-boundary "HealthRecords\nMCP" as HealthMCP
-entity "CognitiveSession" as Sess
+actor "Care Recipient" as CR
+boundary ":ElderTabletUI" as UI
+control ":CompanionController" as Ctrl
+entity ":CompanionSession" as Sess
 
-activate Comp
-hnote over Comp : SelectingGame
-Comp -> HealthMCP : get_baseline(recipientId)
-activate HealthMCP
-HealthMCP --> Comp : baselineMean, stdDev, preferredLang
-deactivate HealthMCP
-Comp -> Comp : selectAdaptiveMicroGame(recall/orientation/naming)
-activate Comp #DBEAFE
-deactivate Comp
+activate Ctrl
+Ctrl -> Ctrl : startCognitiveGame()
+activate Ctrl #DBEAFE
+deactivate Ctrl
+hnote over Sess : PlayingGame
 
-loop 3 to 5 adaptive prompts
-  Comp -> UI : playGamePrompt(promptText, lang)
+loop 3 to 5 game prompts
+  Ctrl -> UI : displayGamePrompt()
   activate UI
-  UI --> Elder : speakPrompt()
-  Elder -> UI : verbalAnswer()
-  UI -> Comp : audioChunk + responseLatencyMs
-  deactivate UI
+  UI --> CR : presentPrompt()
+  activate CR
+  CR -> UI : answerPrompt()
+  UI -> Ctrl : evaluateGameAnswer()
+  deactivate CR
 
-  alt Elder says 'stop' or sounds fatigued
-    hnote over Comp : GracefullyStopped
-    Comp -> UI : playAppreciationMessage()
-    Comp -> Sess : savePartialGameResults()
-  else Distorted / unintelligible audio
-    Comp -> UI : repeatPromptOnceClearly()
-    opt Still unintelligible
-      Comp -> Sess : skipItemWithoutPenalty()
-    end
-  else Valid response captured
-    Comp -> Comp : scoreAccuracyAndHesitation() {<= 2.0s turn}
-    Comp -> UI : playEncouragingFeedback()
-    Comp -> Sess : appendGameResult(accuracy, latencyMs)
+  alt Care Recipient stops early
+    Ctrl -> Sess : saveSessionResult()
+    Ctrl -> UI : playGameFeedback()
+  else Valid answer recorded
+    Ctrl -> Sess : addGameScore()
+    activate Sess
+    Sess --> Ctrl : scoreAdded
+    deactivate Sess
+    Ctrl -> UI : playGameFeedback()
   end
+  deactivate UI
 end
 
-hnote over Sess : MergedIntoSession
-Comp -> HealthMCP : record_assessment(sessionId, combinedMetrics)
-activate HealthMCP
-HealthMCP --> Comp : assessmentId
-deactivate HealthMCP
-Comp ->] : returnToUC04Step6(AssessmentReady)
-deactivate Comp
+Ctrl -> Sess : completeSession()
+activate Sess
+hnote over Sess : Completed
+Sess --> Ctrl : sessionUpdated
+deactivate Sess
+deactivate Ctrl
 @enduml

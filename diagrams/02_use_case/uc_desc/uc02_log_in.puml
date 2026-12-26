@@ -6,17 +6,17 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
-actor "Informal\nCaregiver" as Caregiver
-actor "Vetted Community\nVolunteer" as Volunteer
-actor "Memory Clinic\nClinician" as Clinician
-actor "System\nAdministrator" as Admin
-actor "Keycloak /\nMyDigital ID" as AuthSys <<system>>
-rectangle "INGAT Platform — Module 1" {
-  usecase "UC02: Log In\n(FR-02)" as UC02
+actor "Caregiver" as CG
+actor "Care Recipient" as CR
+actor "Clinician" as CL
+actor "Vetted Volunteer" as VV
+actor "System Administrator" as SA
+rectangle "INGAT System — Module 1: Onboarding & Governance" {
+  usecase "UC02: Log In" as UC02
 }
-Caregiver --> UC02
-Volunteer --> UC02
-Clinician --> UC02
-Admin --> UC02
-UC02 --> AuthSys
+CG -- UC02
+CR -- UC02
+CL -- UC02
+VV -- UC02
+SA -- UC02
 @enduml

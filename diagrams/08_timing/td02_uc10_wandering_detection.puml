@@ -1,0 +1,28 @@
+@startuml
+title td02: UC10 Detect Wandering — Confirmation SLA (<= 90s)
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+robust "Home IoT & INGAT Band" as IOT
+robust "SafeReturnController" as CTRL
+robust "WanderingIncident" as INC
+
+@0
+IOT is Normal
+CTRL is Monitoring
+INC is Monitoring
+
+@10
+IOT is SignalEmitted
+CTRL is Verifying
+INC is Verifying
+
+@80
+CTRL is Confirmed
+INC is Confirmed
+IOT is AlertActive
+
+@120
+
+INC@10 <-> @80 : 70s <= 90s wandering confirmation
+@enduml

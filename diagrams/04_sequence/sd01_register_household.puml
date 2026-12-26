@@ -9,66 +9,59 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-actor "Informal\nCaregiver" as CG
-boundary "Flutter Mobile\nApp (UI)" as UI
-control "Onboarding\nController" as Ctrl
-entity "Household &\nIoTDevice DB" as DB
-boundary "RPi 5 Edge\nHub" as Edge
-entity "DigitalTwin\nModel" as DT
+actor "Caregiver" as CG
+boundary ":MobileAppUI" as UI
+control ":OnboardingAuthController" as Ctrl
+entity ":HouseholdAccount" as Acc
+entity ":INGATBand" as Band
 
-hnote over UI : Idle
 activate CG
-CG -> UI : openRegisterHousehold()
-hnote over UI : Prompting Input
-UI --> CG : displayRegistrationForm()
-CG -> UI : submitHouseholdAndElder(address, radiusM, dob, lang)
+CG -> UI : openRegistration()
 activate UI
-UI -> Ctrl : validateAndCreateHousehold(payload)
+UI --> CG : displayForm()
+CG -> UI : submitHouseholdDetails()
+UI -> Ctrl : registerHousehold()
 activate Ctrl
-hnote over Ctrl : Validating
-Ctrl -> DB : checkDuplicateContact(email, phone)
-activate DB
-DB --> Ctrl : contactStatus
-deactivate DB
 
-break Duplicate email/phone or invalid address
-  Ctrl --> UI : validationError(fields)
-  hnote over UI : Error
-  UI --> CG : highlightInvalidFields()
+Ctrl -> Ctrl : validateDetails()
+activate Ctrl #DBEAFE
+deactivate Ctrl
+
+break Invalid or duplicate household details
+  Ctrl --> UI : validationError()
+  UI --> CG : showValidationError()
 end
 
-Ctrl -> DB : saveHouseholdAndMembers()
-activate DB
-DB --> Ctrl : householdId, recipientId
-deactivate DB
-hnote over Ctrl : PairingDevices
+Ctrl -> Acc : createAccount()
+activate Acc
+hnote over Acc : Pending
+Acc --> Ctrl : accountCreated
+deactivate Acc
 
-opt Scan optional sensors or mandatory only
-  loop For each QR/BLE sensor ID (Door, BedMat, PIR, Band)
-    CG -> UI : scanDeviceQR(deviceId)
-    UI -> Edge : pairSensorAndIssueX509(deviceId, householdId)
-    activate Edge
+opt Pair Home IoT & INGAT Band
+  loop For each household device
+    Ctrl -> Band : pairDevice()
+    activate Band
     alt Pairing succeeds
-      Edge --> UI : deviceCertFingerprint
-      UI -> Ctrl : registerIoTDevice(deviceId, cert)
-      Ctrl -> DB : saveIoTDevice(status="ONLINE")
+      hnote over Band : Online
+      Band --> Ctrl : paired
     else Pairing timeout
-      Edge --> UI : pairingTimeoutError
-      UI --> CG : offerRetryOrManualEntry()
+      hnote over Band : Unpaired
+      Band --> Ctrl : pairingFailed
     end
-    deactivate Edge
+    deactivate Band
   end
 end
 
-Ctrl -> DT : initBaselineModel(recipientId, windowWeeks=4)
-activate DT
-hnote over DT : BaselineInit
-DT --> Ctrl : modelId
-deactivate DT
-Ctrl --> UI : registrationComplete(householdId)
+Ctrl -> Acc : activate()
+activate Acc
+hnote over Acc : Active
+Acc --> Ctrl : activated
+deactivate Acc
+
+Ctrl --> UI : registrationSuccess()
 deactivate Ctrl
-hnote over UI : RedirectToConsent
-UI --> CG : navigateToUC03ManageConsent()
+UI --> CG : showConfirmation()
 deactivate UI
 deactivate CG
 @enduml

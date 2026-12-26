@@ -6,17 +6,11 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
-skinparam note {
-  BackgroundColor #FEF9C3
-  BorderColor #CA8A04
-  FontSize 10
+actor "Care Recipient" as CR
+rectangle "INGAT System — Module 2: Daily Companion" {
+  usecase "UC04: Conduct Daily Check-in" as UC04
+  usecase "UC05: Play Cognitive Game" as UC05
 }
-actor "Care Recipient\n(Elder)" as Elder
-rectangle "INGAT Platform — Module 2" {
-  usecase "UC04: Conduct Daily Check-in\n(Base Use Case)" as UC04
-  usecase "UC05: Play Cognitive Game\n(FR-05)" as UC05
-  note right of UC05 : CompanionAgent\nAdaptive micro-games
-}
-Elder --> UC05
-UC05 .> UC04 : <<extend>>
+CR -- UC05
+UC05 ..> UC04 : <<extend>>
 @enduml

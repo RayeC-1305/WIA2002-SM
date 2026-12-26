@@ -1,14 +1,15 @@
 @startuml
-title Master Use Case Diagram — INGAT Platform (4 Functional Modules)
+title Master Use Case Diagram — INGAT System (15 Use Cases, 5 Modules)
 left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
 skinparam defaultFontName Arial
-skinparam nodesep 18
+skinparam nodesep 16
 skinparam ranksep 85
 skinparam ArrowColor #1B365D
 skinparam ArrowFontSize 10
 skinparam ArrowFontColor #1B365D
+skinparam linetype polyline
 
 skinparam rectangle {
   BorderColor #1B365D
@@ -31,150 +32,101 @@ skinparam usecase {
   FontSize 11
 }
 
-skinparam legend {
-  BackgroundColor #FEFCE8
-  BorderColor #CA8A04
-  FontSize 10
-}
+' Left Actors (Primary Household Actors)
+actor "Care Recipient" as CR
+actor "Caregiver" as CG
 
-' ============================================================
-' Left Side — Primary Human Actors
-' ============================================================
-actor "Care Recipient\n(Elder)" as Elder
+' System Boundary — 5 Stacked Module Packages (15 Use Cases)
+rectangle "INGAT System" as Sys {
 
-' Generalised actor eliminates 4 long crossing arrows to UC02
-actor "Authenticated\nUser" as AuthUser #E2E8F0
-
-actor "Informal\nCaregiver" as Caregiver
-actor "Vetted Community\nVolunteer" as Volunteer
-actor "Memory Clinic\nClinician" as Clinician
-actor "System\nAdministrator" as Admin
-
-' Actor Generalisation (matches Class Diagram User hierarchy)
-AuthUser <|-- Caregiver
-AuthUser <|-- Volunteer
-AuthUser <|-- Clinician
-AuthUser <|-- Admin
-
-' ============================================================
-' System Boundary — 4 Clean Stacked Functional Modules
-' ============================================================
-rectangle "INGAT Platform" as Sys {
-
-  package "Module 2: Voice Companion & Cognitive Assessment" as M2 {
+  package "Module 2: Daily Companion" as M2 {
     usecase "UC04: Conduct Daily Check-in" as UC04
     usecase "UC05: Play Cognitive Game" as UC05
   }
 
-  package "Module 1: Identity, Household & Consent" as M1 {
+  package "Module 1: Onboarding & Governance" as M1 {
     usecase "UC01: Register Household" as UC01
     usecase "UC03: Manage Consent" as UC03
     usecase "UC02: Log In" as UC02
+    usecase "UC14: Manage Agent Policies & Audit" as UC14
   }
 
-  package "Module 3: Care Coordination, Medication & Clinical Reporting" as M3 {
+  package "Module 3: Cognitive Care & Clinical" as M3 {
     usecase "UC08: Manage Medication" as UC08
+    usecase "UC06: Analyse Cognitive Trend" as UC06
     usecase "UC09: Receive Weekly Report" as UC09
     usecase "UC07: Book Memory Screening" as UC07
-    usecase "UC06: Analyse Cognitive Trend" as UC06
     usecase "UC13: Review Patient Report" as UC13
   }
 
-  package "Module 4: Safe-Return Wandering & Safety Governance" as M4 {
+  package "Shared High-Risk Gate" as M5 {
     usecase "UC15: Confirm High-Risk Action" as UC15
+  }
+
+  package "Module 4: Wandering & Safe-Return" as M4 {
     usecase "UC11: Coordinate Search" as UC11
     usecase "UC10: Detect Wandering" as UC10
     usecase "UC12: Respond to Search Request" as UC12
-    usecase "UC14: Manage Agent Policies & Audit" as UC14
   }
 }
 
-' ============================================================
-' Right Side — External <<system>> Actors
-' ============================================================
-actor "Keycloak /\nMyDigital ID" as AuthSys <<system>>
-actor "MOH / Private\nClinic Systems" as ClinicSys <<system>>
-actor "IoT Sensors &\nINGAT Band" as IoTSys <<system>>
-actor "PDRM / 999\nAuthorities" as PoliceSys <<system>>
+' Right Actors (Governance, Clinical, Hardware & Community)
+actor "System Administrator" as SA
+actor "Clinician" as CL
+actor "Home IoT &\nINGAT Band" as IOT
+actor "Vetted Volunteer" as VV
 
-' ============================================================
-' Layout Hints (in left-to-right mode: right = vertical, down = rightward)
-' ============================================================
-Elder -[hidden]right- Caregiver
-Caregiver -[hidden]right- AuthUser
-AuthUser -[hidden]right- Volunteer
-Volunteer -[hidden]right- Clinician
-Clinician -[hidden]right- Admin
+' Single clean vertical column ordering inside boundary (right = down in LTR)
+CR -[hidden]right- CG
 
-' Keep two clean columns inside the system boundary
 UC04 -[hidden]right- UC05
 UC05 -[hidden]right- UC01
 UC01 -[hidden]right- UC03
-UC03 -[hidden]right- UC08
-UC08 -[hidden]right- UC09
+UC03 -[hidden]right- UC02
+UC02 -[hidden]right- UC14
+UC14 -[hidden]right- UC08
+UC08 -[hidden]right- UC06
+UC06 -[hidden]right- UC09
 UC09 -[hidden]right- UC07
 UC07 -[hidden]right- UC13
-UC13 -[hidden]right- UC11
-UC11 -[hidden]right- UC12
-UC12 -[hidden]right- UC14
+UC13 -[hidden]right- UC15
+UC15 -[hidden]right- UC11
+UC11 -[hidden]right- UC10
+UC10 -[hidden]right- UC12
 
-' Align secondary / included / extended UCs in column 2 (vertical order top-to-bottom)
-UC02 -[hidden]right- UC06
-UC06 -[hidden]right- UC15
-UC15 -[hidden]right- UC10
+SA -[hidden]right- CL
+CL -[hidden]right- IOT
+IOT -[hidden]right- VV
 
-' Force right-side <<system>> actors strictly to the RIGHT column
-AuthSys -[hidden]right- ClinicSys
-ClinicSys -[hidden]right- IoTSys
-IoTSys -[hidden]right- PoliceSys
+' Left Actor Associations (short straight fans)
+CR -- UC04
+CR -- UC05
+CR -- UC02
+CR -- UC08
 
-' ============================================================
-' Associations — Human Actors (Left -> Inside)
-' ============================================================
-Elder -- UC04
-Elder -- UC05
+CG -- UC01
+CG -- UC03
+CG -- UC02
+CG -- UC08
+CG -- UC06
+CG -- UC09
+CG -- UC07
+CG -- UC15
+CG -- UC11
 
-AuthUser -- UC02
+' Right Actor Associations (UC -- actor keeps actors on right!)
+UC02 -- SA
+UC14 -- SA
+UC02 -- CL
+UC13 -- CL
+UC10 -- IOT
+UC02 -- VV
+UC11 -- VV
+UC12 -- VV
 
-Caregiver -- UC01
-Caregiver -- UC03
-Caregiver -- UC08
-Caregiver -- UC09
-Caregiver -- UC06
-Caregiver -- UC07
-Caregiver -- UC11
-Caregiver -- UC15
-
-Volunteer -- UC12
-Clinician -- UC13
-Admin -- UC14
-
-' ============================================================
-' <<include>> & <<extend>> Relationships (Planar, Short Hops)
-' ============================================================
-UC05 .> UC04 : <<extend>>
-UC07 .> UC06 : <<extend>>
+' Exact <<include>> & <<extend>> Relationships
+UC05 ..> UC04 : <<extend>>
 UC07 ..> UC15 : <<include>>
-UC11 ..> UC15 : <<include>>
-UC11 .> UC10 : <<extend>>
-
-' ============================================================
-' Associations — External <<system>> Actors (Inside -> Right)
-' ============================================================
-UC02 --> AuthSys
-UC07 --> ClinicSys
-UC13 --> ClinicSys
-UC10 <-- IoTSys
-UC11 --> PoliceSys : Tier 4\n(family confirmed)
-
-' ============================================================
-' Compact Architectural Legend (keeps diagram canvas clutter-free)
-' ============================================================
-legend right
-  **AI Agent & Safety Bindings**
-  • **Module 2 (UC04–UC05):** CompanionAgent (faster-whisper, Praat, librosa; BM/EN/ZH/TA; SR-10)
-  • **Module 3 (UC06–UC07):** CareCoordinatorAgent (8-wk baseline z-score, 4-wk rolling mean)
-  • **Module 4 (UC10–UC11):** SafeReturnAgent (Digital Twin <= 90s; RPi 5 Offline Failsafe)
-  • **High-Risk Gate (UC15):** Enforced by 7-Check SafetyGateway (24h Token / Pre-Consent)
-endlegend
+UC10 ..> UC11 : <<include>>
+UC15 ..> UC11 : <<extend>>
 @enduml

@@ -1,39 +1,31 @@
 @startuml
-title act UC02: Log In (OAuth 2.1 / OIDC / MyDigital ID)
+title act UC02: Log In
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|User (CG/Vol/Clin/Admin)|
+|User|
 start
-:Select Sign In;
+:Open Mobile App or Web Portal;
+:Enter Credentials & Submit;
 
-|Client App|
-:Redirect to Keycloak / MyDigital ID (PKCE);
-
-|Keycloak / MyDigital ID|
-if (Trusted Device Biometric?) then (Yes)
-  :Approve Biometric & Refresh OIDC Token;
-else (No)
-  :Verify Credentials & MFA / MyDigital ID;
-endif
-if (Authentication Valid?) then (No)
-  :Return Auth Error & Enforce Lockout Policy;
+|INGAT System|
+:Verify User Credentials;
+if (Credentials Valid?) then ([Yes])
+  :Load Assigned Role & Permissions;
+  :Transition Account to Authenticated;
+  |User|
+  :View Role Dashboard;
   stop
-else (Yes)
-  :Issue Signed ID / Access / Refresh JWTs;
-endif
-
-|FastAPI Gateway|
-:Validate JWT Signature & Role Claim;
-if (Token Valid & Unexpired?) then (No)
-  :Return 401 Unauthorized & Force Re-Login;
-  stop
-else (Yes)
-  |Client App|
-  :Load RBAC Role Workspace Dashboard;
+else ([No])
+  :Increment Failed Attempt Count;
+  if (Max Attempts Exceeded?) then ([Yes])
+    :Lock Account Temporarily;
+  else ([No])
+  endif
+  :Display Login Error Message;
   stop
 endif
 @enduml

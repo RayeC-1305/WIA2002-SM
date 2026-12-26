@@ -1,0 +1,24 @@
+@startuml
+title iod Module 5: Shared High-Risk Gate
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+start
+if (Triggering Use Case?) then ([UC07 Book Screening])
+  :<<ref>>\n**sd UC07: Book Memory Screening**;
+else ([UC11 Escalate Search])
+  :<<ref>>\n**sd UC11: Coordinate Search**;
+endif
+
+:<<ref>>\n**sd UC15: Confirm High-Risk Action**\n(24h Expiry & Token Validation);
+
+if (Approval Validated?) then ([Yes])
+  :Proceed with High-Risk Action\n& Append Audit Entry (Audited);
+else ([No / Expired])
+  :Reject Action Safely\n& Append Audit Entry (Audited);
+endif
+stop
+@enduml

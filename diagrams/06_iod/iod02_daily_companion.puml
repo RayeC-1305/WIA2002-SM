@@ -1,0 +1,24 @@
+@startuml
+title iod Module 2: Daily Companion
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+start
+:<<ref>>\n**sd UC04: Conduct Daily Check-in**\n(<= 2s Voice Reply SLA);
+
+if (Risk Phrase Detected?) then ([Yes])
+  :Emergency Hotlines Displayed\n(CrisisHalted);
+  stop
+else ([No])
+  if (Care Recipient Accepts Game?) then ([Yes])
+    :<<ref>>\n**sd UC05: Play Cognitive Game**;
+  else ([No])
+  endif
+endif
+
+:Assessment Saved & Session Completed;
+stop
+@enduml

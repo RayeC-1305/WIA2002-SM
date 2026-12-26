@@ -1,85 +1,48 @@
 @startuml
-title Deployment Diagram — INGAT Platform (3-Layer PDPA Act A1727 Malaysia Architecture)
+title Deployment Diagram — INGAT System (5 Physical Nodes)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam nodeStyle rectangle
 skinparam ArrowColor #1B365D
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #1B365D
 
-package "Home Layer (Edge — Household Premises)" #F0FDF4 {
-  node "INGAT Band\n<<device>>" as Band {
-    artifact "ESP32-S3 Firmware\n(C/FreeRTOS, GNSS NEO-M8N,\nMPU6050 IMU, LTE-M, 72h LiPo)"
-  }
-
-  node "Zigbee 3.0 Home Sensors\n<<device>>" as Sensors {
-    artifact "Magnetic Door Reed\nPiezo Bed Pressure Mat\nWide-Angle PIR Motion"
-  }
-
-  node "Raspberry Pi 5 Edge Hub (8GB / 64GB NVMe)\n<<device>>" as EdgeHub {
-    node "Edge OS + LiFePO4 12h UPS\n<<executionEnvironment>>" {
-      component "Mosquitto MQTT Broker"
-      component "ConBee II / Sonoff\nZigbee 3.0 Coordinator"
-      component "Offline Rules Engine\n& Audible Siren (NFR-03)"
-      component "Quectel EC25\n4G/LTE Backup Modem"
-      component "Local Audio Pre-Processor\n(24h Raw Purge)"
-    }
-  }
+node "End-User Devices" as ClientNode #EFF6FF {
+  component "Caregiver Mobile App" <<component>>
+  component "Elder Tablet" <<component>>
+  component "Clinician / Admin Web Portal" <<component>>
 }
 
-package "Client Layer (User Terminals)" #EFF6FF {
-  node "Elder Android Tablet / Speaker\n(10-in, 4GB RAM, >=20pt UI)\n<<device>>" as Tablet {
-    artifact "Voice Companion App\n(BM/EN/ZH/TA, 'Hai INGAT')"
-  }
-
-  node "Caregiver Smartphone\n(Android 11+ / iOS 15+)\n<<device>>" as Mobile {
-    artifact "Flutter Mobile App\n(Live Map, Approval Cards,\nMed Manager, Reports)"
-  }
-
-  node "Clinician / Admin / Volunteer PC\n<<device>>" as Browser {
-    artifact "Next.js Web Portal\n(Drift Charts, Policy & Audit,\nVolunteer Confirm)"
-  }
+node "Home IoT & INGAT Band" as IoTNode #F0FDF4 {
+  component "INGAT Band (GNSS / IMU)" <<component>>
+  component "Door, Bed Mat & PIR Sensors" <<component>>
 }
 
-package "Cloud Layer (Malaysia Region — PDPA Amendment Act 2024 / Act A1727)" #FEFCE8 {
-  node "Ubuntu 24.04 Cloud VM (4 vCPU, 16GB RAM)\n<<device>>" as CloudVM {
-    node "Python / FastAPI Runtime\n<<executionEnvironment>>" {
-      component "FastAPI Gateway & WebSockets"
-      component "Speech & Digital Twin Engine\n(faster-whisper, Praat, librosa)"
-      component "Agent Orchestrator\n(Companion, Coordinator, Safe-Return)"
-      component "7-Check SafetyGateway\n(Claims Filter & Rate Limiter)"
-    }
-  }
-
-  node "Docker / Kubernetes Cluster\n<<executionEnvironment>>" as K8s {
-    component "Clinic Booking MCP\n(4 tools, 2 resources)"
-    component "Cognitive Health Records MCP\n(8 tools, 4 resources)"
-    component "Home IoT & Safety MCP\n(8 tools, 3 resources)"
-  }
-
-  database "PostgreSQL 16 +\nTimescaleDB\n(AES-256 at rest)" as PG
-  database "Redis 7.2 Cluster\n(Streams Event Bus &\nEphemeral Tokens)" as Redis
-
-  node "Keycloak IDP\n(OAuth 2.1 / OIDC / MyDigital ID)\n<<executionEnvironment>>" as Keycloak
+node "Home Edge Hub\n(Raspberry Pi 5)" as EdgeNode #ECFDF5 {
+  component "Local Sensor Broker" <<component>>
+  component "Offline Rules Engine" <<component>>
 }
 
-package "External Systems" #F1F5F9 {
-  node "MOH / Private Clinic APIs\n(MENTARI, HKL, UMMC, KK)" as ClinicExt <<external>>
-  node "PDRM / 999 Portal\n(Family-Confirmed Dossier)" as PdrmExt <<external>>
+node "Cloud Application Server" as CloudNode #FEFCE8 {
+  component "AI Agents\n(Companion, Coordinator, Safe-Return)" <<component>>
+  component "Safety Gateway" <<component>>
+  component "MCP Servers" <<component>>
 }
 
-' Connections & Protocols
-Band -- EdgeHub : BLE 5.0 / Zigbee 3.0\n(fallback: LTE-M)
-Sensors -- EdgeHub : Zigbee 3.0 (X.509)
-EdgeHub -- CloudVM : MQTT over TLS 1.3\n(X.509 client cert)
-Tablet -- CloudVM : HTTPS / WSS (TLS 1.3)
-Mobile -- CloudVM : HTTPS / WSS (TLS 1.3)
-Browser -- CloudVM : HTTPS (TLS 1.3)
-Mobile -- Keycloak : OAuth 2.1 / OIDC + MFA
-Browser -- Keycloak : OAuth 2.1 / OIDC + MFA
-CloudVM -- Keycloak : Token Verify & Agent JWT
-CloudVM -- K8s : MCP (JSON-RPC 2.0 over mTLS)
-CloudVM -- Redis : Redis Streams (TLS 1.3)
-K8s -- PG : SQL over TLS (AES-256)
-CloudVM -- PG : Core DB & Hash-Chained Audit (TLS)
-K8s -- ClinicExt : HTTPS / TLS 1.3 (Consent-Gated)
-K8s ..> PdrmExt : PDF Dossier (HITL Confirmed)
+node "Database & Event Server" as DataNode #F1F5F9 {
+  component "PostgreSQL / TimescaleDB" <<component>>
+  component "Redis (Event & Token Store)" <<component>>
+}
+
+' Layout Hints
+IoTNode -[hidden]right- EdgeNode
+ClientNode -[hidden]right- CloudNode
+CloudNode -[hidden]down- DataNode
+EdgeNode -[hidden]down- CloudNode
+
+' Protocol Stereotypes
+IoTNode -- EdgeNode : <<MQTT/TLS>>
+EdgeNode -- CloudNode : <<MQTT/TLS>>
+ClientNode -- CloudNode : <<HTTPS>>
+CloudNode -- DataNode : <<TCP/IP>>
 @enduml

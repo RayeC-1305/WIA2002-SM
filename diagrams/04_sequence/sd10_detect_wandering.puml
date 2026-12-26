@@ -1,5 +1,5 @@
 @startuml
-mainframe sd UC10: Detect Wandering (FR-10 <= 90s & NFR-03 Offline Failsafe)
+mainframe sd UC10: Detect Wandering
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
@@ -9,57 +9,41 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-actor "IoT Sensors &\nINGAT Band" as IoT <<system>>
-control "RPi 5 Edge Hub\n(Rules Engine)" as Edge
-control "SafeReturnAgent" as Safe
-boundary "HomeIoTMCP" as IoTMCP
-entity "DigitalTwin\nModel" as DT
-entity "Wandering\nIncident" as Inc
-actor "Caregiver /\nVolunteer" as CG
+actor "Home IoT &\nINGAT Band" as IOT
+boundary ":IoTSensorInterface" as Ifc
+control ":SafeReturnController" as Ctrl
+entity ":INGATBand" as Band
+entity ":WanderingIncident" as Inc
 
 hnote over Inc : Monitoring
-par Multi-sensor telemetry stream
-  IoT -> Edge : DoorOpen (Zigbee 3.0, X.509)
-else
-  IoT -> Edge : BedEmpty (Piezo Mat, X.509)
-else
-  IoT -> Edge : GeofenceBreach (ESP32-S3 GNSS, LTE-M)
+IOT -> Ifc : receiveSensorSignal()
+activate Ifc
+Ifc -> Ctrl : evaluateWanderingRisk()
+deactivate Ifc
+activate Ctrl
+hnote over Inc : Verifying
+
+Ctrl -> Band : updateLocation()
+activate Band
+Band --> Ctrl : latestLocation
+deactivate Band
+
+note right of Ctrl : {<= 90s wandering confirmation}
+
+alt Anomaly below threshold (normal routine)
+  hnote over Inc : Monitoring
+  Ctrl -> Ctrl : logNormalEvent()
+  activate Ctrl #DBEAFE
+  deactivate Ctrl
+else Confirmed wandering event
+  Ctrl -> Inc : openIncident()
+  activate Inc
+  hnote over Inc : Confirmed
+  hnote over Band : AlertActive
+  Inc --> Ctrl : incidentOpened
+  deactivate Inc
+  ref over Ctrl, Inc : sd UC11: Coordinate Search (<<include>>)
 end
 
-activate Edge
-Edge -> Edge : verifyX509DeviceSignature() [SPD SR-09]
-activate Edge #DBEAFE
-deactivate Edge
-
-alt Internet / Cloud Unavailable — NFR-03 Offline Failsafe
-  hnote over Edge : OfflineFailsafe
-  Edge -> Edge : evaluateLocalRulesEngine()
-  Edge -> Edge : soundLocalAudibleSiren()
-  Edge -> CG : sendDirect4GBackupSms(Quectel EC25)
-  note right of Edge : Zero cloud/LLM dependency
-else Cloud Online
-  Edge -> Safe : forwardTelemetry via MQTT TLS 1.3
-  deactivate Edge
-  activate Safe
-  hnote over Inc : ExitDetected
-  Safe -> IoTMCP : get_routine_model(recipientId)
-  activate IoTMCP
-  IoTMCP -> DT : evaluateAnomaly(event, circadianWindow)
-  activate DT
-  hnote over Inc : VerifyingAgainstDigitalTwin
-  DT --> IoTMCP : anomalyScore
-  deactivate DT
-  IoTMCP --> Safe : routineEvalResult
-  deactivate IoTMCP
-  note right of Safe : {t_exit..t_confirm <= 90s (FR-10)}
-
-  alt anomalyScore < threshold (False Alarm)
-    hnote over Inc : Monitoring
-    Safe -> Safe : logNormalEvent()
-  else anomalyScore >= threshold (Confirmed Wandering)
-    hnote over Inc : Tier1_VoicePrompt
-    ref over Safe, CG : SD-11 Coordinate Search (<<extend>>)
-  end
-  deactivate Safe
-end
+deactivate Ctrl
 @enduml

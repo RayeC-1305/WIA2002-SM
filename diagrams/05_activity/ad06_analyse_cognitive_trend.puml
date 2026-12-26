@@ -6,29 +6,21 @@ skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|Care Coordinator Agent|
+|INGAT System|
 start
-:Consume AssessmentReady Event (Redis Streams);
-:Call get_cognitive_trend(elderId, 4 weeks);
-if (MCP Timeout?) then (Yes)
-  :Retry up to 3x (Exponential Backoff) & Log Failure;
+:Receive Trigger for Trend Analysis;
+:Retrieve Recent Cognitive Assessments (Analysing);
+:Compute Rolling Mean vs Baseline;
+if (Significant Drift Detected?) then ([Yes])
+  :Flag Assessment (DriftDetected);
+  :Send Trend Alert Notification;
+  |Caregiver|
+  :Review Drift Alert & Evidence Summary;
   stop
-endif
-fork
-  :Check Medication Adherence Confounder;
-fork again
-  :Check Sleep Telemetry Confounder (Digital Twin);
-end fork
-:Compute z-Score vs 8-Week Personal Baseline;
-if (Significant Sustained Drift\n(e.g. <= -1.8 SD)?) then (No)
-  :Update WeeklyReport Summary Only;
-  stop
-else (Yes)
-  if (Increased Nocturnal Restlessness?) then (Yes)
-    :Publish WanderingRiskRaised to Safe-Return Agent;
-  endif
-  :Push Trend Evidence Trace to Caregiver App;
-  :Extend into UC07 (Book Memory Screening);
+else ([No])
+  |INGAT System|
+  :Mark Assessment Status (Normal);
+  :Update Weekly Report Summary;
   stop
 endif
 @enduml

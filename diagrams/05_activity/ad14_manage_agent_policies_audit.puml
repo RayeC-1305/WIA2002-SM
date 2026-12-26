@@ -8,30 +8,29 @@ skinparam ActivityBorderColor #1B365D
 
 |System Administrator|
 start
-:Open Governance & Audit Dashboard (Next.js);
-:Inspect Permitted vs Blocked (403) Telemetry;
-if (Update Policy / Kill-Switch?) then (Yes)
-  :Edit Tool Allow-List / Rate Limit / Agent Suspend Flag;
-  |Safety Gateway|
-  :Validate policyJson Schema;
-  if (Schema Valid?) then (Yes)
-    :Enforce Updated Policy Live & Append Admin Audit;
-  else (No)
-    :Reject & Retain Last Valid Active Policy;
+:Open Governance Portal;
+
+if (Update Policy Rules?) then ([Yes])
+  :Submit Updated Safety Policy;
+  |INGAT System|
+  :Validate Policy Configuration (Evaluating);
+  if (Policy Valid?) then ([Yes])
+    :Save Policy & Append Audit Entry (Audited);
+  else ([No])
+    :Reject Policy & Display Error (Rejected);
   endif
+else ([No])
 endif
 
 |System Administrator|
-:Trigger verifyAuditChain();
+:Request Audit Integrity Verification;
 
-|Safety Gateway|
-:Recompute SHA-256 Chain (prevHash -> currentHash);
-if (Chain Intact?) then (Yes)
-  :Report Integrity PASS & Log Verification;
-  stop
-else (No - Hash Mismatch!)
-  :Raise High-Severity Tamper Alert;
-  :Lock Segment, Forensic Export & 72h Breach Runbook;
-  stop
+|INGAT System|
+:Verify Immutable Audit Log Chain;
+if (Audit Log Intact?) then ([Yes])
+  :Display Integrity Verified Status;
+else ([No])
+  :Raise Tamper Alert Notification;
 endif
+stop
 @enduml

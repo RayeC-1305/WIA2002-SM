@@ -6,11 +6,9 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
-actor "Memory Clinic\nClinician" as Clinician
-actor "MOH / Private\nClinic Systems" as ClinicSys <<system>>
-rectangle "INGAT Platform — Module 3" {
-  usecase "UC13: Review Patient Report\n(FR-13 / Consent-Gated)" as UC13
+actor "Clinician" as CL
+rectangle "INGAT System — Module 3: Cognitive Care & Clinical" {
+  usecase "UC13: Review Patient Report" as UC13
 }
-Clinician --> UC13
-UC13 --> ClinicSys
+CL -- UC13
 @enduml

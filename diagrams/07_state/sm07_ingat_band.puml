@@ -1,0 +1,23 @@
+@startuml
+title sm07: INGATBand State Machine
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Unpaired : factoryReset()
+Unpaired --> Online : pairDevice() [pairing succeeds]
+Unpaired --> Unpaired : pairDevice() [pairing timeout]
+
+Online --> LowBattery : batteryLow() [< 15%]
+LowBattery --> Online : charged()
+
+Online --> Offline : connectionLost()
+Offline --> Online : connectionRestored()
+
+Online --> AlertActive : openIncident() [wandering confirmed]
+AlertActive --> Online : closeIncident() [resolved]
+@enduml

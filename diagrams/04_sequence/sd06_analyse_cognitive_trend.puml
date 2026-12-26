@@ -9,47 +9,40 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-entity "RedisEventBus" as Bus
-control "CareCoordinator\nAgent" as Coord
-boundary "HealthRecords\nMCP" as HealthMCP
-boundary "HomeIoTMCP" as IoTMCP
-entity "WeeklyReport" as Rep
-boundary "Caregiver Mobile\nApp" as App
+control ":CareCoordinatorController" as Ctrl
+entity ":CognitiveAssessment" as Assess
+entity ":WeeklyReport" as Rep
+boundary ":MobileAppUI" as UI
+actor "Caregiver" as CG
 
-Bus -> Coord : deliver(AssessmentReady, elderId, zScore)
-activate Coord
-hnote over Coord : AnalysingTrend
+[-> Ctrl : analyseCognitiveTrend()
+activate Ctrl
+hnote over Assess : Analysing
 
-loop Retry up to 3x on MCP timeout
-  Coord -> HealthMCP : get_cognitive_trend(elderId, weeks=4)
-  activate HealthMCP
-  HealthMCP --> Coord : rollingMean, zScores, driftFlags
-  deactivate HealthMCP
+loop Retrieve recent weekly assessments
+  Ctrl -> Assess : computeRollingMean()
+  activate Assess
+  Assess --> Ctrl : trendMetrics
+  deactivate Assess
 end
 
-Coord -> HealthMCP : get_medication_plan(elderId)
-activate HealthMCP
-HealthMCP --> Coord : adherence7dPct (confounder check)
-deactivate HealthMCP
-
-Coord -> IoTMCP : get_routine_model(elderId)
-activate IoTMCP
-IoTMCP --> Coord : sleepTelemetry (confounder check)
-deactivate IoTMCP
-
-alt Significant sustained drift (e.g. -1.8 SD vs 8-wk baseline)
-  hnote over Coord : DriftFlagged
-  opt Increased nocturnal restlessness detected
-    Coord -> Bus : publish(WanderingRiskRaised, elderId, riskLevel)
-    note right of Bus : Notifies SafeReturnAgent\nto contract geofence
-  end
-  ref over Coord, App : SD-07 Book Memory Screening (<<extend>>)
-else Normal variance / no significant drift
-  hnote over Coord : Stable
-  Coord -> Rep : updateWeeklyTrendSummary(elderId)
+alt Significant drift detected vs baseline
+  Ctrl -> Assess : flagDrift()
+  activate Assess
+  hnote over Assess : DriftDetected
+  Assess --> Ctrl : driftFlagged
+  deactivate Assess
+  Ctrl -> UI : displayTrendAlert()
+  activate UI
+  UI --> CG : notifyCognitiveDrift()
+  deactivate UI
+else Within normal baseline range
+  hnote over Assess : Normal
+  Ctrl -> Rep : saveReport()
+  activate Rep
+  Rep --> Ctrl : summaryUpdated
+  deactivate Rep
 end
 
-Coord -> App : pushTrendMetrics(evidenceTrace)
-note right of App : NFR-09 Explainability:\nincludes z-score & baseline
-deactivate Coord
+deactivate Ctrl
 @enduml

@@ -1,0 +1,27 @@
+@startuml
+title iod Module 1: Onboarding & Governance
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+start
+if (Household Registered?) then ([No])
+  :<<ref>>\n**sd UC01: Register Household**;
+  :<<ref>>\n**sd UC03: Manage Consent**;
+else ([Yes])
+endif
+
+:<<ref>>\n**sd UC02: Log In**;
+
+if (User Role?) then ([Caregiver])
+  if (Update Consent Scopes?) then ([Yes])
+    :<<ref>>\n**sd UC03: Manage Consent**;
+  else ([No])
+  endif
+else ([System Administrator])
+  :<<ref>>\n**sd UC14: Manage Agent Policies & Audit**;
+endif
+stop
+@enduml

@@ -1,0 +1,34 @@
+@startuml
+title td04: UC07 Book Memory Screening — 24h Approval Expiry
+mode compact
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+concise "ScreeningAppointment" as APPT
+concise "Caregiver" as CG
+concise "SafetyGateway" as GATE
+
+scale 4 as 72 pixels
+
+@0
+APPT is "Drafted"
+CG is "Idle"
+GATE is "Idle"
+
+@4
+APPT is "AwaitingApproval"
+CG is "ReviewingCard"
+GATE is "AwaitingApproval"
+
+@28
+APPT is "Expired"
+CG is "NoResponse"
+GATE is "Rejected"
+
+@34
+GATE is "Audited"
+
+@40
+
+APPT@4 <-> @28 : 24h approval expiry window
+@enduml
