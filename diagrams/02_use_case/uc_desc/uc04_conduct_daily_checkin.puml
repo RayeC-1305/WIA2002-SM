@@ -6,9 +6,15 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
+skinparam usecase<<agent-driven>> {
+  BackgroundColor #DBEAFE
+  BorderColor #1B365D
+  BorderThickness 1.5
+  FontStyle bold
+}
 actor "Care Recipient" as CR
 rectangle "INGAT System — Module 2: Daily Companion" {
-  usecase "UC04: Conduct Daily Check-in" as UC04
+  usecase "UC04: Conduct Daily Check-in" as UC04 <<agent-driven>>
   usecase "UC05: Play Cognitive Game" as UC05
 }
 CR -- UC04

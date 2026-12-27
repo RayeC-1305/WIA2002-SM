@@ -11,7 +11,7 @@ autonumber
 
 actor "Caregiver" as CG
 boundary ":MobileAppUI" as UI
-control ":CareCoordinatorController" as Ctrl
+participant ":CareCoordinatorAgent" as Agent <<agent>>
 entity ":MedicationPlan" as Plan
 boundary ":ElderTabletUI" as TabletUI
 actor "Care Recipient" as CR
@@ -21,21 +21,21 @@ note over UI, TabletUI : Dual-actor, dual-device UC:\nCaregiver uses :MobileAppU
 activate CG
 CG -> UI : submitMedicationSchedule()
 activate UI
-UI -> Ctrl : saveMedicationPlan()
-activate Ctrl
-Ctrl -> Plan : savePlan()
+UI -> Agent : saveMedicationPlan()
+activate Agent
+Agent -> Plan : savePlan()
 activate Plan
-Plan --> Ctrl : planSaved
+Plan --> Agent : planSaved
 deactivate Plan
-Ctrl --> UI : scheduleConfirmed
-deactivate Ctrl
+Agent --> UI : scheduleConfirmed
+deactivate Agent
 UI --> CG : showConfirmation()
 deactivate UI
 deactivate CG
 
-[-> Ctrl : triggerMedicationReminder()
-activate Ctrl
-Ctrl -> TabletUI : displayMedicationReminder()
+[-> Agent : triggerMedicationReminder()
+activate Agent
+Agent -> TabletUI : displayMedicationReminder()
 activate TabletUI
 TabletUI --> CR : remindScheduledDose
 
@@ -43,28 +43,28 @@ alt Dose taken
   activate CR
   CR -> TabletUI : confirmDoseTaken()
   deactivate CR
-  TabletUI -> Ctrl : logMedicationIntake()
-  Ctrl -> Plan : recordDose()
+  TabletUI -> Agent : logMedicationIntake()
+  Agent -> Plan : recordDose()
   activate Plan
-  Plan --> Ctrl : adherenceUpdated
+  Plan --> Agent : adherenceUpdated
   deactivate Plan
 else Dose missed or skipped
   activate CG
   CG -> UI : markDoseMissed()
   deactivate CG
   activate UI
-  UI -> Ctrl : logMedicationIntake()
-  Ctrl -> Plan : recordDose()
+  UI -> Agent : logMedicationIntake()
+  Agent -> Plan : recordDose()
   activate Plan
-  Plan --> Ctrl : missedLogged
+  Plan --> Agent : missedLogged
   deactivate Plan
   deactivate UI
 end
 
 deactivate TabletUI
 activate UI
-Ctrl --> UI : updatedAdherenceRate
+Agent --> UI : updatedAdherenceRate
 UI --> CG : showConfirmation()
 deactivate UI
-deactivate Ctrl
+deactivate Agent
 @enduml

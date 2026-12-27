@@ -23,12 +23,10 @@ GATE is "AwaitingApproval"
 @28
 APPT is "Expired"
 CG is "NoResponse"
-GATE is "Rejected"
-
-@34
 GATE is "Audited"
 
-@40
+@36
 
 APPT@4 <-> @28 : 24h approval expiry window
+note bottom of GATE : Audit anchored immediately (< 1s, see td05)
 @enduml

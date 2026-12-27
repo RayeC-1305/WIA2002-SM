@@ -1,0 +1,73 @@
+@startuml
+title System-Level Interaction Overview Diagram — INGAT End-to-End Flow
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #1B365D
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #1B365D
+
+start
+
+partition "1. Onboarding & Login" {
+  if (Household Registered?) then ([No])
+    :<<ref>>\n**sd01: UC01 Register Household**;
+    :<<ref>>\n**sd03: UC03 Manage Consent**;
+  else ([Yes])
+  endif
+  :<<ref>>\n**sd02: UC02 Log In**;
+  if (User Role?) then ([System Administrator])
+    :<<ref>>\n**sd14: UC14 Manage Agent Policies & Audit**;
+    stop
+  else ([Caregiver / Care Recipient / Clinician / Volunteer])
+  endif
+}
+
+partition "2. Daily Companion & Cognitive Care Loop" {
+  fork
+    :<<ref>>\n**sd04: UC04 Conduct Daily Check-in**\n(CompanionAgent, <= 2s Voice Reply SLA);
+    if (Risk Phrase Detected?) then ([Yes])
+      :Halt Session & Show Hotlines (CrisisHalted);
+      stop
+    else ([No])
+      if (Accepts Cognitive Game?) then ([Yes])
+        :<<ref>>\n**sd05: UC05 Play Cognitive Game**;
+      else ([No])
+      endif
+    endif
+  fork again
+    :<<ref>>\n**sd08: UC08 Manage Medication**;
+  fork again
+    :<<ref>>\n**sd06: UC06 Analyse Cognitive Trend**\n(CareCoordinatorAgent via CognitiveHealthRecordsMCP);
+    :<<ref>>\n**sd09: UC09 Receive Weekly Report**;
+    :<<ref>>\n**sd13: UC13 Review Patient Report** (Clinician);
+  end fork
+}
+
+partition "3. High-Risk Safety Gate (UC15)" {
+  if (Significant Drift Detected?) then ([Yes])
+    :<<ref>>\n**sd07: UC07 Book Memory Screening**\n(CareCoordinatorAgent via ClinicBookingMCP);
+    :<<ref>>\n**sd15: UC15 Confirm High-Risk Action**\n(Single-use token, 24h expiry, < 1s audit);
+  else ([No])
+  endif
+}
+
+partition "4. Wandering Detection & Safe-Return Escalation" {
+  :<<ref>>\n**sd10: UC10 Detect Wandering**\n(SafeReturnAgent via HomeIoTSafetyMCP, <= 90s SLA);
+  if (Wandering Confirmed?) then ([No])
+    :Return to Monitoring;
+    stop
+  else ([Yes])
+    :<<ref>>\n**sd11: UC11 Coordinate Search**\n(Tier1 -> Tier2 <= 2 min from detection);
+    if (Caregiver Responds?\n[5 min from detection / 3 min after alert]) then ([Yes — Escalation Requested])
+      :<<ref>>\n**sd15: UC15 Confirm High-Risk Action**\n(<<extend>>);
+      :<<ref>>\n**sd12: UC12 Respond to Search Request**\n(Tier3_VolunteerSearch);
+    else ([No response by 5 min from detection\n(3 min after caregiver alert)])
+      :Verify Pre-Authorised Consent\n(SafetyGateway);
+      :<<ref>>\n**sd12: UC12 Respond to Search Request**\n(Auto-Escalate <= 5 min total SLA);
+    endif
+    :markResolved() -> closeIncident();
+  endif
+}
+
+stop
+@enduml

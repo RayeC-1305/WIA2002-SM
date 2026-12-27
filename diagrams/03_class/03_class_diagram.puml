@@ -1,5 +1,5 @@
 @startuml
-title Unified Class Diagram — INGAT System (BCE Traceable to SD01–SD15)
+title Unified Class Diagram — INGAT System (BCE + Agentic AI & MCP Core, Zero Omitted Associations)
 left to right direction
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -9,13 +9,23 @@ skinparam linetype ortho
 skinparam ArrowColor #1B365D
 skinparam ArrowFontSize 9
 skinparam ArrowFontColor #1B365D
-skinparam nodesep 30
-skinparam ranksep 68
+skinparam nodesep 28
+skinparam ranksep 72
 skinparam class {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
   HeaderBackgroundColor #EDF2F8
   FontSize 10
+}
+skinparam class<<agent>> {
+  BackgroundColor #EFF6FF
+  HeaderBackgroundColor #DBEAFE
+  BorderColor #1B365D
+}
+skinparam class<<mcp>> {
+  BackgroundColor #F0FDF4
+  HeaderBackgroundColor #DCFCE7
+  BorderColor #1B365D
 }
 skinparam package {
   BackgroundColor #F8FAFC
@@ -41,7 +51,7 @@ package "External Actors (6)" as PKG_A {
   class Caregiver <<actor>>
   class VettedVolunteer <<actor>>
   class CareRecipient <<actor>>
-  class HomeIoTAndBand <<actor>> {
+  class HomeIoTAndBand <<system>> {
     + emitTelemetry(): void
   }
 }
@@ -107,9 +117,9 @@ package "Boundary Classes (4)" as PKG_B {
 }
 
 ' ============================================================
-' Column 3: Control Classes (5)
+' Column 3: Control & Agentic AI Core
 ' ============================================================
-package "Control Classes (5)" as PKG_C {
+package "Control & Agentic AI Core" as PKG_C {
   class SafetyGateway <<control>> {
     + requestApproval(): void
     + verifySafetyPolicy(): Boolean
@@ -118,7 +128,15 @@ package "Control Classes (5)" as PKG_C {
     + verifyAuditChain(): Boolean
     + recordAuditEntry(): void
   }
-  class CareCoordinatorController <<control>> {
+  class OnboardingAuthController <<control>> {
+    + registerHousehold(): void
+    + validateDetails(): Boolean
+    + authenticateUser(): Boolean
+    + loadUserRole(): String
+    + getConsents(): List
+    + updateConsent(): void
+  }
+  class CareCoordinatorAgent <<agent>> {
     + analyseCognitiveTrend(): void
     + findScreeningSlots(): List
     + saveMedicationPlan(): void
@@ -129,15 +147,7 @@ package "Control Classes (5)" as PKG_C {
     + exportReportPdf(): File
     + getPatientReport(): void
   }
-  class OnboardingAuthController <<control>> {
-    + registerHousehold(): void
-    + validateDetails(): Boolean
-    + authenticateUser(): Boolean
-    + loadUserRole(): String
-    + getConsents(): List
-    + updateConsent(): void
-  }
-  class CompanionController <<control>> {
+  class CompanionAgent <<agent>> {
     + startCheckIn(): void
     + processVoiceInput(): void
     + detectRiskPhrase(): Boolean
@@ -145,7 +155,7 @@ package "Control Classes (5)" as PKG_C {
     + startCognitiveGame(): void
     + evaluateGameAnswer(): void
   }
-  class SafeReturnController <<control>> {
+  class SafeReturnAgent <<agent>> {
     + evaluateWanderingRisk(): void
     + logNormalEvent(): void
     + triggerVoicePrompt(): void
@@ -155,12 +165,53 @@ package "Control Classes (5)" as PKG_C {
     + escalateToPolice(): void
     + handleVolunteerResponse(): void
   }
+  abstract class Agent <<agent>> {
+    - agentId: String
+    - role: String
+    - state: String
+    + planNextAction(): void
+    + invokeTool(): void
+    + evaluateResult(): void
+  }
+  class Goal <<entity>> {
+    - goalId: String
+    - description: String
+    - priority: Int
+    - status: String
+  }
 }
 
 ' ============================================================
-' Column 4: Entity Classes (11 + UserProfile)
+' Column 4: MCP Core (directly adjacent to Control & Agents!)
 ' ============================================================
-package "Entity Classes (11 + UserProfile)" as PKG_E {
+package "MCP Infrastructure Core" as PKG_MCP {
+  class MCPClient <<mcp>> {
+    + discoverTools(): List
+    + callTool(server: String, toolName: String, args: Map): Object
+    + readResource(uri: String): Object
+  }
+  class MCPServer <<mcp>> {
+    - serverName: String
+    - endpoint: String
+    - transport: String
+    + executeTool(): Object
+    + getResource(): Object
+  }
+  class Tool <<entity>> {
+    - name: String
+    - inputSchema: String
+    - riskTier: String
+  }
+  class Resource <<entity>> {
+    - uri: String
+    - mimeType: String
+  }
+}
+
+' ============================================================
+' Column 5: Domain Entity Classes (11)
+' ============================================================
+package "Domain Entity Classes (11)" as PKG_E {
   class PolicyAndAuditLog <<entity>> {
     - entryId: String
     - policyRule: String
@@ -270,37 +321,37 @@ package "Entity Classes (11 + UserProfile)" as PKG_E {
 }
 
 ' ============================================================
-' Vertical Ordering Inside Each Column (aligned row-for-row!)
+' Vertical ordering inside each column (natural left->right flow without package wrapping!)
 ' ============================================================
-' Match vertical row order across all 4 columns (minimises wire length!)
-CareRecipient -[hidden]right- SystemAdministrator
 SystemAdministrator -[hidden]right- Clinician
 Clinician -[hidden]right- Caregiver
 Caregiver -[hidden]right- VettedVolunteer
-VettedVolunteer -[hidden]right- HomeIoTAndBand
+VettedVolunteer -[hidden]right- CareRecipient
+CareRecipient -[hidden]right- HomeIoTAndBand
 
-ElderTabletUI -[hidden]right- WebPortalUI
 WebPortalUI -[hidden]right- MobileAppUI
-MobileAppUI -[hidden]right- IoTSensorInterface
+MobileAppUI -[hidden]right- ElderTabletUI
+ElderTabletUI -[hidden]right- IoTSensorInterface
 
-CompanionController -[hidden]right- SafetyGateway
-SafetyGateway -[hidden]right- CareCoordinatorController
-CareCoordinatorController -[hidden]right- OnboardingAuthController
-OnboardingAuthController -[hidden]right- SafeReturnController
+SafetyGateway -[hidden]right- OnboardingAuthController
+OnboardingAuthController -[hidden]right- CareCoordinatorAgent
+CareCoordinatorAgent -[hidden]right- CompanionAgent
+CompanionAgent -[hidden]right- SafeReturnAgent
+SafeReturnAgent -[hidden]right- Agent
+Agent -[hidden]right- Goal
 
-CompanionSession -[hidden]right- CognitiveAssessment
-CognitiveAssessment -[hidden]right- PolicyAndAuditLog
-PolicyAndAuditLog -[hidden]right- ConfirmationToken
-ConfirmationToken -[hidden]right- ScreeningAppointment
-ScreeningAppointment -[hidden]right- MedicationPlan
-MedicationPlan -[hidden]right- WeeklyReport
-WeeklyReport -[hidden]right- ConsentRecord
-ConsentRecord -[hidden]right- HouseholdAccount
-HouseholdAccount -[hidden]right- WanderingIncident
-WanderingIncident -[hidden]right- INGATBand
+MCPClient -[hidden]right- MCPServer
+MCPServer -[hidden]right- Tool
+Tool -[hidden]right- Resource
+
+' Force clean 5-column horizontal order without crossing package frames
+UserProfile -[hidden]down- WebPortalUI
+MobileAppUI -[hidden]down- OnboardingAuthController
+Agent -[hidden]down- MCPClient
+MCPServer -[hidden]down- PolicyAndAuditLog
 
 ' ============================================================
-' Actor Inheritance (local inside External Actors)
+' Actor Inheritance
 ' ============================================================
 UserProfile <|-- SystemAdministrator
 UserProfile <|-- Clinician
@@ -309,7 +360,26 @@ UserProfile <|-- VettedVolunteer
 UserProfile <|-- CareRecipient
 
 ' ============================================================
-' Clean Left -> Right BCE Flow
+' Agent Inheritance & Agentic / MCP Core Associations
+' ============================================================
+Agent <|-- CompanionAgent
+Agent <|-- CareCoordinatorAgent
+Agent <|-- SafeReturnAgent
+
+Agent --> Goal : pursues
+Agent ..> MCPClient : invokes
+MCPClient ..> SafetyGateway : checksPolicy
+MCPClient --> MCPServer : routesTo
+MCPServer "1" *-- "1..*" Tool : exposes
+MCPServer "1" *-- "0..*" Resource : provides
+
+CompanionAgent ..> SafetyGateway
+CareCoordinatorAgent ..> SafetyGateway
+SafeReturnAgent ..> SafetyGateway
+OnboardingAuthController ..> SafetyGateway
+
+' ============================================================
+' Boundary -> Actor & Control/Agent Flows
 ' ============================================================
 SystemAdministrator --> WebPortalUI
 Clinician --> WebPortalUI
@@ -319,19 +389,18 @@ CareRecipient --> ElderTabletUI
 HomeIoTAndBand --> IoTSensorInterface
 
 WebPortalUI ..> SafetyGateway
-WebPortalUI ..> CareCoordinatorController
+WebPortalUI ..> CareCoordinatorAgent
 MobileAppUI ..> SafetyGateway
-MobileAppUI ..> CareCoordinatorController
+MobileAppUI ..> CareCoordinatorAgent
 MobileAppUI ..> OnboardingAuthController
-MobileAppUI ..> SafeReturnController
-ElderTabletUI ..> CompanionController
-ElderTabletUI ..> CareCoordinatorController
-IoTSensorInterface ..> SafeReturnController
+MobileAppUI ..> SafeReturnAgent
+ElderTabletUI ..> CompanionAgent
+ElderTabletUI ..> CareCoordinatorAgent
+IoTSensorInterface ..> SafeReturnAgent
 
-CareCoordinatorController ..> SafetyGateway
-OnboardingAuthController ..> SafetyGateway
-SafeReturnController ..> SafetyGateway
-
+' ============================================================
+' Control / Agent -> Entity Associations
+' ============================================================
 SafetyGateway --> PolicyAndAuditLog
 SafetyGateway --> ConfirmationToken
 SafetyGateway --> ConsentRecord
@@ -341,26 +410,25 @@ OnboardingAuthController --> ConsentRecord
 OnboardingAuthController --> HouseholdAccount
 OnboardingAuthController --> INGATBand
 
-CareCoordinatorController --> ScreeningAppointment
-CareCoordinatorController --> MedicationPlan
-CareCoordinatorController --> WeeklyReport
-CareCoordinatorController --> CognitiveAssessment
+CareCoordinatorAgent --> ScreeningAppointment
+CareCoordinatorAgent --> MedicationPlan
+CareCoordinatorAgent --> WeeklyReport
+CareCoordinatorAgent --> CognitiveAssessment
 
-CompanionController --> CognitiveAssessment
-CompanionController --> CompanionSession
+CompanionAgent --> CognitiveAssessment
+CompanionAgent --> CompanionSession
 
-SafeReturnController --> WanderingIncident
-SafeReturnController --> INGATBand
+SafeReturnAgent --> WanderingIncident
+SafeReturnAgent --> INGATBand
 
 ' ============================================================
-' Domain Multiplicities (local inside Entity layer)
+' Domain Multiplicities (All drawn explicitly)
 ' ============================================================
 HouseholdAccount "1" *-- "0..*" ConsentRecord : governs
 HouseholdAccount "1" *-- "0..*" INGATBand : pairs
+HouseholdAccount "1" -- "1..*" Caregiver : managedBy
+HouseholdAccount "1" -- "1" CareRecipient : supports
 CompanionSession "1" -- "0..1" CognitiveAssessment : produces
 CognitiveAssessment "1..*" -- "0..*" WeeklyReport : summarisedIn
-
-legend bottom
-  **Domain ownership multiplicities:**  HouseholdAccount 1 — 1..* Caregiver (managedBy)  |  HouseholdAccount 1 — 1 CareRecipient (supports)  |  WanderingIncident 0..* — 0..* VettedVolunteer (searchedBy)
-endlegend
+WanderingIncident "0..*" -- "0..*" VettedVolunteer : searchedBy
 @enduml

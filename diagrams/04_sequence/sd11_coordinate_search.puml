@@ -11,128 +11,165 @@ autonumber
 
 actor "Caregiver" as CG
 boundary ":MobileAppUI" as UI
-control ":SafeReturnController" as Ctrl
+participant ":SafeReturnAgent" as Agent <<agent>>
 control ":SafetyGateway" as Gate
-entity ":WanderingIncident" as Inc
+control ":MCPClient" as MCP
+participant ":HomeIoTSafetyMCP" as Server <<mcp>>
 
-activate Ctrl
-Ctrl -> Inc : updateTier()
-activate Inc
-hnote over Inc : Tier1_VoicePrompt
-Inc --> Ctrl : tier1Active
-deactivate Inc
-Ctrl -> Ctrl : triggerVoicePrompt()
-activate Ctrl #DBEAFE
-deactivate Ctrl
+activate Agent
+Agent -> Agent : planNextAction()
+activate Agent #DBEAFE
+deactivate Agent
+hnote over Agent : Tier1_VoicePrompt
+Agent -> Agent : triggerVoicePrompt()
+activate Agent #DBEAFE
+deactivate Agent
+Agent -> MCP : callTool(HomeIoTSafetyMCP, trigger_voice_prompt, args)
+activate MCP
+MCP -> Server : executeTool()
+activate Server
+Server --> MCP : promptPlayed
+deactivate Server
+MCP --> Agent : promptPlayed
+deactivate MCP
+
+Agent -> Agent : evaluateResult()
+activate Agent #DBEAFE
+deactivate Agent
 
 alt Care Recipient returns inside safely
-  Ctrl -> Inc : markResolved()
-  activate Inc
-  hnote over Inc : Resolved
-  Inc --> Ctrl : resolved
-  deactivate Inc
+  Agent -> MCP : callTool(HomeIoTSafetyMCP, mark_resolved, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  note over Server : :WanderingIncident.markResolved()
+  Server --> MCP : resolved
+  deactivate Server
+  MCP --> Agent : resolved
+  deactivate MCP
+  hnote over Agent : Resolved
 else Continues outside safe zone
-  Ctrl -> Inc : updateTier()
-  activate Inc
-  hnote over Inc : Tier2_CaregiverAlert
-  Inc --> Ctrl : tier2Active
-  deactivate Inc
-  Ctrl -> Ctrl : alertCaregiver()
-  activate Ctrl #DBEAFE
-  deactivate Ctrl
-  Ctrl -> UI : displayWanderingAlert()
+  hnote over Agent : Tier2_CaregiverAlert
+  Agent -> Agent : alertCaregiver()
+  activate Agent #DBEAFE
+  deactivate Agent
+  Agent -> UI : displayWanderingAlert()
   activate UI
   UI --> CG : wanderingAlert
-  note right of CG : {<= 2 min caregiver alert SLA}
+  note right of CG : {<= 2 min caregiver alert SLA (@0 -> @120)}
 
   alt Caregiver handles incident directly
     activate CG
     CG -> UI : acknowledgeIncident()
     deactivate CG
-    UI -> Ctrl : acknowledgeIncident()
-    Ctrl -> Inc : markResolved()
-    activate Inc
-    hnote over Inc : Resolved
-    Inc --> Ctrl : resolved
-    deactivate Inc
+    UI -> Agent : acknowledgeIncident()
+    Agent -> MCP : callTool(HomeIoTSafetyMCP, mark_resolved, args)
+    activate MCP
+    MCP -> Server : executeTool()
+    activate Server
+    note over Server : :WanderingIncident.markResolved()
+    Server --> MCP : resolved
+    deactivate Server
+    MCP --> Agent : resolved
+    deactivate MCP
+    hnote over Agent : Resolved
   else Caregiver requests community or police escalation
     ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<extend>>)
     opt Approved
-      Ctrl -> Inc : updateTier()
-      activate Inc
-      hnote over Inc : Tier3_VolunteerSearch
-      Inc --> Ctrl : tier3Active
-      deactivate Inc
-      Ctrl -> Ctrl : escalateToVolunteers()
-      activate Ctrl #DBEAFE
-      deactivate Ctrl
-      ref over UI, Inc : sd UC12: Respond to Search Request
+      hnote over Agent : Tier3_VolunteerSearch
+      Agent -> Agent : escalateToVolunteers()
+      activate Agent #DBEAFE
+      deactivate Agent
+      Agent -> MCP : callTool(HomeIoTSafetyMCP, dispatch_volunteer_broadcast, signedToken)
+      activate MCP
+      MCP -> Gate : verifySafetyPolicy()
+      activate Gate
+      Gate --> MCP : policyAndTokenValid
+      deactivate Gate
+      MCP -> Server : executeTool()
+      activate Server
+      Server --> MCP : broadcastSent
+      deactivate Server
+      MCP --> Agent : broadcastSent
+      deactivate MCP
+      ref over UI, Server : sd UC12: Respond to Search Request
 
       opt Still unlocated after search window
-        Ctrl -> Inc : updateTier()
-        activate Inc
-        hnote over Inc : Tier4_PoliceEscalation
-        Inc --> Ctrl : tier4Active
-        deactivate Inc
-        Ctrl -> Ctrl : escalateToPolice()
-        activate Ctrl #DBEAFE
-        deactivate Ctrl
+        hnote over Agent : Tier4_PoliceEscalation
+        Agent -> Agent : escalateToPolice()
+        activate Agent #DBEAFE
+        deactivate Agent
       end
 
-      Ctrl -> Inc : markResolved()
-      activate Inc
-      hnote over Inc : Resolved
-      Inc --> Ctrl : resolved
-      deactivate Inc
+      Agent -> MCP : callTool(HomeIoTSafetyMCP, mark_resolved, args)
+      activate MCP
+      MCP -> Server : executeTool()
+      activate Server
+      note over Server : :WanderingIncident.markResolved()
+      Server --> MCP : resolved
+      deactivate Server
+      MCP --> Agent : resolved
+      deactivate MCP
+      hnote over Agent : Resolved
     end
-  else Caregiver no response / timeout (> 5 min)
-    note right of Ctrl : {<= 5 min volunteer escalation SLA}
-    Ctrl -> Gate : verifyConsent()
+  else No response by 5 min from detection (3 min after caregiver alert)
+    note right of Agent : {<= 5 min total escalation SLA (@0 -> @300)}
+    Agent -> Gate : verifyConsent()
     activate Gate
     hnote over Gate : Evaluating
     Gate -> Gate : verifySafetyPolicy()
     activate Gate #DBEAFE
     deactivate Gate
     hnote over Gate : Validated
-    Gate --> Ctrl : preAuthEscalationAllowed
+    Gate --> Agent : preAuthEscalationAllowed
     deactivate Gate
 
     opt Pre-authorised consent granted
-      Ctrl -> Inc : updateTier()
-      activate Inc
-      hnote over Inc : Tier3_VolunteerSearch
-      Inc --> Ctrl : tier3Active
-      deactivate Inc
-      Ctrl -> Ctrl : escalateToVolunteers()
-      activate Ctrl #DBEAFE
-      deactivate Ctrl
-      ref over UI, Inc : sd UC12: Respond to Search Request
+      hnote over Agent : Tier3_VolunteerSearch
+      Agent -> Agent : escalateToVolunteers()
+      activate Agent #DBEAFE
+      deactivate Agent
+      Agent -> MCP : callTool(HomeIoTSafetyMCP, dispatch_volunteer_broadcast, preAuth)
+      activate MCP
+      MCP -> Server : executeTool()
+      activate Server
+      Server --> MCP : broadcastSent
+      deactivate Server
+      MCP --> Agent : broadcastSent
+      deactivate MCP
+      ref over UI, Server : sd UC12: Respond to Search Request
 
       opt Still unlocated after search window
-        Ctrl -> Inc : updateTier()
-        activate Inc
-        hnote over Inc : Tier4_PoliceEscalation
-        Inc --> Ctrl : tier4Active
-        deactivate Inc
-        Ctrl -> Ctrl : escalateToPolice()
-        activate Ctrl #DBEAFE
-        deactivate Ctrl
+        hnote over Agent : Tier4_PoliceEscalation
+        Agent -> Agent : escalateToPolice()
+        activate Agent #DBEAFE
+        deactivate Agent
       end
 
-      Ctrl -> Inc : markResolved()
-      activate Inc
-      hnote over Inc : Resolved
-      Inc --> Ctrl : resolved
-      deactivate Inc
+      Agent -> MCP : callTool(HomeIoTSafetyMCP, mark_resolved, args)
+      activate MCP
+      MCP -> Server : executeTool()
+      activate Server
+      note over Server : :WanderingIncident.markResolved()
+      Server --> MCP : resolved
+      deactivate Server
+      MCP --> Agent : resolved
+      deactivate MCP
+      hnote over Agent : Resolved
     end
   end
   deactivate UI
 end
 
-Ctrl -> Inc : closeIncident()
-activate Inc
-hnote over Inc : Closed
-Inc --> Ctrl : incidentClosed
-deactivate Inc
-deactivate Ctrl
+Agent -> MCP : callTool(HomeIoTSafetyMCP, close_incident, args)
+activate MCP
+MCP -> Server : executeTool()
+activate Server
+note over Server : :WanderingIncident.closeIncident()\n(always after markResolved())
+Server --> MCP : incidentClosed
+deactivate Server
+MCP --> Agent : incidentClosed
+deactivate MCP
+hnote over Agent : Closed
+deactivate Agent
 @enduml

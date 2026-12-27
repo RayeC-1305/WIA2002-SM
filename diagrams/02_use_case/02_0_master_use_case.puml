@@ -4,8 +4,8 @@ left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
 skinparam defaultFontName Arial
-skinparam nodesep 16
-skinparam ranksep 85
+skinparam nodesep 18
+skinparam ranksep 88
 skinparam ArrowColor #1B365D
 skinparam ArrowFontSize 10
 skinparam ArrowFontColor #1B365D
@@ -32,15 +32,24 @@ skinparam usecase {
   FontSize 11
 }
 
+skinparam usecase<<agent-driven>> {
+  BackgroundColor #DBEAFE
+  BorderColor #1B365D
+  BorderThickness 1.6
+  FontColor #0F172A
+  FontStyle bold
+}
+
 ' Left Actors (Primary Household Actors)
 actor "Care Recipient" as CR
 actor "Caregiver" as CG
 
-' System Boundary — 5 Stacked Module Packages (15 Use Cases)
+' System Boundary — 5 Module Packages (15 Use Cases)
+' Note: CompanionAgent, CareCoordinatorAgent & SafeReturnAgent are INTERNAL components (not external actors).
 rectangle "INGAT System" as Sys {
 
   package "Module 2: Daily Companion" as M2 {
-    usecase "UC04: Conduct Daily Check-in" as UC04
+    usecase "UC04: Conduct Daily Check-in" as UC04 <<agent-driven>>
     usecase "UC05: Play Cognitive Game" as UC05
   }
 
@@ -53,9 +62,9 @@ rectangle "INGAT System" as Sys {
 
   package "Module 3: Cognitive Care & Clinical" as M3 {
     usecase "UC08: Manage Medication" as UC08
-    usecase "UC06: Analyse Cognitive Trend" as UC06
-    usecase "UC09: Receive Weekly Report" as UC09
-    usecase "UC07: Book Memory Screening" as UC07
+    usecase "UC06: Analyse Cognitive Trend" as UC06 <<agent-driven>>
+    usecase "UC09: Receive Weekly Report" as UC09 <<agent-driven>>
+    usecase "UC07: Book Memory Screening" as UC07 <<agent-driven>>
     usecase "UC13: Review Patient Report" as UC13
   }
 
@@ -64,41 +73,54 @@ rectangle "INGAT System" as Sys {
   }
 
   package "Module 4: Wandering & Safe-Return" as M4 {
-    usecase "UC11: Coordinate Search" as UC11
-    usecase "UC10: Detect Wandering" as UC10
+    usecase "UC11: Coordinate Search" as UC11 <<agent-driven>>
+    usecase "UC10: Detect Wandering" as UC10 <<agent-driven>>
     usecase "UC12: Respond to Search Request" as UC12
   }
 }
 
-' Right Actors (Governance, Clinical, Hardware & Community)
+' Right Actors (Governance, Clinical, MCP External Systems & Community)
 actor "System Administrator" as SA
 actor "Clinician" as CL
-actor "Home IoT &\nINGAT Band" as IOT
+actor "External Health\nRecords System" as EHR <<system>>
+actor "Memory Clinic\nSystem" as MCS <<system>>
+actor "Home IoT &\nINGAT Band" as IOT <<system>>
 actor "Vetted Volunteer" as VV
 
-' Single clean vertical column ordering inside boundary (right = down in LTR)
-CR -[hidden]right- CG
+' Stack packages top-to-bottom: M2 -> M1 -> M3 -> M5 -> M4
+M2 -[hidden]right- M1
+M1 -[hidden]right- M3
+M3 -[hidden]right- M5
+M5 -[hidden]right- M4
 
 UC04 -[hidden]right- UC05
-UC05 -[hidden]right- UC01
-UC01 -[hidden]right- UC03
-UC03 -[hidden]right- UC02
-UC02 -[hidden]right- UC14
-UC14 -[hidden]right- UC08
+UC14 -[hidden]right- UC02
+UC02 -[hidden]right- UC03
+UC03 -[hidden]right- UC01
+UC13 -[hidden]right- UC08
 UC08 -[hidden]right- UC06
 UC06 -[hidden]right- UC09
 UC09 -[hidden]right- UC07
-UC07 -[hidden]right- UC13
-UC13 -[hidden]right- UC15
-UC15 -[hidden]right- UC11
 UC11 -[hidden]right- UC10
 UC10 -[hidden]right- UC12
 
+' Match right-side actor vertical order directly opposite their connected modules
+CR -[hidden]right- CG
 SA -[hidden]right- CL
-CL -[hidden]right- IOT
+CL -[hidden]right- EHR
+EHR -[hidden]right- MCS
+MCS -[hidden]right- IOT
 IOT -[hidden]right- VV
 
-' Left Actor Associations (short straight fans)
+' Push all 6 right-side actors cleanly to the right of the system boundary
+M4 -[hidden]down- SA
+M4 -[hidden]down- CL
+M4 -[hidden]down- EHR
+M4 -[hidden]down- MCS
+M4 -[hidden]down- IOT
+M4 -[hidden]down- VV
+
+' Left Actor Associations
 CR -- UC04
 CR -- UC05
 CR -- UC02
@@ -114,11 +136,16 @@ CG -- UC07
 CG -- UC15
 CG -- UC11
 
-' Right Actor Associations (UC -- actor keeps actors on right!)
-UC02 -- SA
+' Right Actor Associations (UC -- actor keeps actors on right)
 UC14 -- SA
+UC02 -- SA
 UC02 -- CL
 UC13 -- CL
+UC06 -- EHR
+UC09 -- EHR
+UC13 -- EHR
+UC07 -- MCS
+UC01 -- IOT
 UC10 -- IOT
 UC02 -- VV
 UC11 -- VV
@@ -129,4 +156,9 @@ UC05 ..> UC04 : <<extend>>
 UC07 ..> UC15 : <<include>>
 UC10 ..> UC11 : <<include>>
 UC15 ..> UC11 : <<extend>>
+
+legend bottom
+  **<<agent-driven>>** (6 shaded UCs): UC04, UC06, UC07, UC09, UC10, UC11 — orchestrated internally by CompanionAgent, CareCoordinatorAgent & SafeReturnAgent via SafetyGateway and MCPClient.
+  **<<system>>** secondary actors: External systems reached via MCP servers (Home IoT & INGAT Band, Memory Clinic System, External Health Records System).
+endlegend
 @enduml

@@ -1,59 +1,77 @@
 @startuml
-title act UC11: Coordinate Search
+title act UC11: Coordinate Search (SafeReturnAgent Loop)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|INGAT System|
+|Caregiver / Volunteer|
+|SafeReturnAgent & SafetyGateway|
+|HomeIoTSafetyMCP|
+
+|SafeReturnAgent & SafetyGateway|
 start
+:Plan Next Step — Tier 1 Voice Prompt;
+:Invoke MCP Tool (trigger_voice_prompt);
+
+|HomeIoTSafetyMCP|
 :Play Calming Voice Prompt (Tier1_VoicePrompt);
+
+|SafeReturnAgent & SafetyGateway|
+:Evaluate Tool Result;
 if (Returned Inside Safely?) then ([Yes])
-  :Mark Incident Resolved (Resolved);
-  :Close Incident & Revoke Temporary Access (Closed);
+  :Invoke mark_resolved (Resolved);
+  :Invoke close_incident (Closed);
   stop
-else ([No])
-  :Send Critical Alert <= 2 min (Tier2_CaregiverAlert);
-  |Caregiver|
-  if (Acknowledges Within 5 min?) then ([Yes])
-    if (Requests Community / Police Escalation?) then ([No])
-      :Confirm Caregiver Handling;
-      |INGAT System|
-      :Mark Incident Resolved (Resolved);
-      :Close Incident & Revoke Temporary Access (Closed);
-      stop
-    else ([Yes])
-      :Confirm High-Risk Escalation (UC15);
-      |INGAT System|
-      if (Approved?) then ([No])
-        :Log Escalation Declined;
-        :Close Incident & Revoke Temporary Access (Closed);
-        stop
-      else ([Yes])
-      endif
-    endif
-  else ([No - Timeout > 5 min])
-    |INGAT System|
-    :Verify Pre-Authorised Consent & Safety Policy;
-    if (Pre-Authorised Consent Granted?) then ([No])
-      :Retry Caregiver Alert & Prompt 999;
-      :Close Incident & Revoke Temporary Access (Closed);
+else ([No — Escalate])
+endif
+
+:Send Critical Alert <= 2 min (Tier2_CaregiverAlert);
+
+|Caregiver / Volunteer|
+if (Caregiver Responds?\n[<= 5 min from detection]) then ([Responds])
+  if (Requests Escalation?) then ([No — Handles Directly])
+    :Acknowledge Incident;
+    |SafeReturnAgent & SafetyGateway|
+    :Invoke mark_resolved & close_incident;
+    stop
+  else ([Yes — UC15])
+    :Confirm High-Risk Escalation (UC15);
+    |SafeReturnAgent & SafetyGateway|
+    if (SafetyGateway Approved?) then ([No])
+      :Log Declined & close_incident;
       stop
     else ([Yes])
     endif
   endif
-  |INGAT System|
-  :Dispatch Search Alert <= 5 min (Tier3_VolunteerSearch);
-  |Vetted Volunteer|
+else ([No response by 5 min from detection\n(3 min after caregiver alert)])
+  |SafeReturnAgent & SafetyGateway|
+  :Verify Pre-Authorised Consent (SafetyGateway);
+  if (Consent Granted?) then ([No])
+    :Retry Alert, Prompt 999 & close_incident;
+    stop
+  else ([Yes])
+  endif
+endif
+
+|SafeReturnAgent & SafetyGateway|
+repeat
+  :Plan Next Step — Tier 3/4 Search;
+  :Invoke MCP Tool (dispatch_volunteer_broadcast);
+  |HomeIoTSafetyMCP|
+  :Broadcast Alert <= 5 min (Tier3_VolunteerSearch);
+  |Caregiver / Volunteer|
   :Respond to Search Request (UC12);
-  |INGAT System|
+  |SafeReturnAgent & SafetyGateway|
   if (Still Unlocated?) then ([Yes])
     :Prepare Police Escalation (Tier4_PoliceEscalation);
   else ([No])
   endif
-  :Mark Incident Resolved (Resolved);
-  :Close Incident & Revoke Temporary Access (Closed);
-  stop
-endif
+  :Evaluate Tool Result;
+repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
+
+:Invoke mark_resolved (Resolved);
+:Invoke close_incident & Revoke Access (Closed);
+stop
 @enduml

@@ -9,59 +9,95 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-control ":CareCoordinatorController" as Ctrl
-entity ":CognitiveAssessment" as Assess
-entity ":WeeklyReport" as Rep
-boundary ":MobileAppUI" as UI
 actor "Caregiver" as CG
+boundary ":MobileAppUI" as UI
+participant ":CareCoordinatorAgent" as Agent <<agent>>
+control ":SafetyGateway" as Gate
+control ":MCPClient" as MCP
+participant ":CognitiveHealthRecordsMCP" as Server <<mcp>>
 
-[-> Ctrl : generateWeeklyReport()
-activate Ctrl
-Ctrl -> Assess : computeRollingMean()
-activate Assess
-Assess --> Ctrl : weeklyMetrics
-deactivate Assess
+[-> Agent : generateWeeklyReport()
+activate Agent
+Agent -> Agent : planNextAction()
+activate Agent #DBEAFE
+deactivate Agent
+
+Agent -> Gate : verifyConsent()
+activate Gate
+hnote over Gate : Evaluating
+Gate --> Agent : consentValid
+hnote over Gate : Audited
+deactivate Gate
+
+Agent -> MCP : readResource(cognitive://weekly/aggregates)
+activate MCP
+MCP -> Server : getResource()
+activate Server
+Server --> MCP : weeklyMetrics
+deactivate Server
+MCP --> Agent : weeklyMetrics
+deactivate MCP
+
+Agent -> Agent : evaluateResult()
+activate Agent #DBEAFE
+deactivate Agent
 
 alt Sufficient weekly check-in data
-  Ctrl -> Rep : saveReport()
-  activate Rep
-  hnote over Assess : Reported
-  Rep --> Ctrl : reportSaved
-  deactivate Rep
+  Agent -> MCP : callTool(CognitiveHealthRecordsMCP, save_weekly_report, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  note over Server : :CognitiveAssessment -> Reported;\n:WeeklyReport saved
+  Server --> MCP : reportSaved
+  deactivate Server
+  MCP --> Agent : reportSaved
+  deactivate MCP
 else Insufficient check-in data
-  Ctrl -> Rep : saveReport()
-  activate Rep
-  Rep --> Ctrl : partialReportSaved
-  deactivate Rep
+  Agent -> MCP : callTool(CognitiveHealthRecordsMCP, save_partial_report, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  Server --> MCP : partialReportSaved
+  deactivate Server
+  MCP --> Agent : partialReportSaved
+  deactivate MCP
 end
 
-Ctrl -> UI : displayWeeklyReport()
+Agent -> UI : displayWeeklyReport()
 activate UI
 UI --> CG : notifyReportReady
-deactivate Ctrl
+deactivate Agent
 
 activate CG
 CG -> UI : openWeeklyReport()
-UI -> Ctrl : getWeeklyReport()
-activate Ctrl
-Ctrl -> Rep : fetchReport()
-activate Rep
-Rep --> Ctrl : reportData
-deactivate Rep
-Ctrl --> UI : reportData
-deactivate Ctrl
+UI -> Agent : getWeeklyReport()
+activate Agent
+Agent -> MCP : readResource(reports://weekly/latest)
+activate MCP
+MCP -> Server : getResource()
+activate Server
+Server --> MCP : reportData
+deactivate Server
+MCP --> Agent : reportData
+deactivate MCP
+Agent --> UI : reportData
+deactivate Agent
 UI --> CG : showDashboard()
 
 opt Export report as PDF
   CG -> UI : requestPdfExport()
-  UI -> Ctrl : exportReportPdf()
-  activate Ctrl
-  Ctrl -> Rep : exportPdf()
-  activate Rep
-  Rep --> Ctrl : pdfFile
-  deactivate Rep
-  Ctrl --> UI : pdfFile
-  deactivate Ctrl
+  UI -> Agent : exportReportPdf()
+  activate Agent
+  Agent -> MCP : callTool(CognitiveHealthRecordsMCP, export_report_pdf, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  Server --> MCP : pdfFile
+  deactivate Server
+  MCP --> Agent : pdfFile
+  deactivate MCP
+  Agent --> UI : pdfFile
+  deactivate Agent
   UI --> CG : showConfirmation()
 end
 

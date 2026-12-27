@@ -1,5 +1,5 @@
 @startuml
-title td03: UC11 Coordinate Search — Caregiver (<= 2 min) & Volunteer (<= 5 min) SLAs (seconds)
+title td03: UC11 Coordinate Search — 5 min Total Escalation SLA (@0 -> @300) (seconds)
 mode compact
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -37,5 +37,6 @@ INC is "Closed"
 @720
 
 CG@0 <-> @120 : <= 2 min caregiver alert
-VV@0 <-> @300 : <= 5 min volunteer broadcast
+CG@120 <-> @300 : 3 min response window
+VV@0 <-> @300 : <= 5 min total escalation SLA
 @enduml

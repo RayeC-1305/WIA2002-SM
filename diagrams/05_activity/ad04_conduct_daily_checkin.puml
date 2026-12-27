@@ -1,5 +1,5 @@
 @startuml
-title act UC04: Conduct Daily Check-in
+title act UC04: Conduct Daily Check-in (CompanionAgent Loop)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam ArrowColor #1B365D
@@ -8,33 +8,36 @@ skinparam ActivityBorderColor #1B365D
 
 |Care Recipient|
 start
+:Respond Verbally to Greeting (Listening);
 
-|INGAT System|
-:Start Companion Session (Idle);
-:Play Voice Greeting (Listening);
-
-|Care Recipient|
-:Respond Verbally;
-
-|INGAT System|
-:Process Speech & Save Transcript (Processing);
+|CompanionAgent & SafetyGateway|
+:Save Transcript & Screen Risk Phrases (Processing);
 if (Risk Phrase Detected?) then ([Yes])
   :Halt Session (CrisisHalted);
   :Display Emergency Hotlines;
   stop
 else ([No])
-  :Generate & Play Voice Reply (<= 2s);
 endif
+
+repeat
+  :Plan Next Step;
+  :Select & Invoke MCP Tool\n(log_checkin / save_assessment);
+  |CognitiveHealthRecordsMCP|
+  :Execute Tool & Return Result;
+  |CompanionAgent & SafetyGateway|
+  :Evaluate Tool Result;
+repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
+
+:Generate & Play Voice Reply (<= 2s SLA);
 
 |Care Recipient|
 if (Play Cognitive Game?) then ([Yes])
-  |INGAT System|
+  |CompanionAgent & SafetyGateway|
   :Run UC05 Cognitive Game;
 else ([No])
 endif
 
-|INGAT System|
-:Save Cognitive Assessment (Recorded);
+|CompanionAgent & SafetyGateway|
 :Complete Companion Session (Completed);
 stop
 @enduml

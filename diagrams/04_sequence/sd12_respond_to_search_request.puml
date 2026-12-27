@@ -11,7 +11,7 @@ autonumber
 
 actor "Vetted Volunteer" as VV
 boundary ":MobileAppUI" as UI
-control ":SafeReturnController" as Ctrl
+participant ":SafeReturnAgent" as Agent <<agent>>
 entity ":WanderingIncident" as Inc
 
 hnote over Inc : Tier3_VolunteerSearch
@@ -21,31 +21,31 @@ UI --> VV : pushSearchRequest
 activate VV
 
 VV -> UI : openIncidentLocation()
-UI -> Ctrl : handleVolunteerResponse()
-activate Ctrl
+UI -> Agent : handleVolunteerResponse()
+activate Agent
 
 alt Volunteer declines or unavailable
-  Ctrl --> UI : keepAlertActive
+  Agent --> UI : keepAlertActive
   UI --> VV : showConfirmation()
 else Volunteer accepts search
-  Ctrl -> Inc : assignVolunteer()
+  Agent -> Inc : assignVolunteer()
   activate Inc
-  Inc --> Ctrl : volunteerAssigned
+  Inc --> Agent : volunteerAssigned
   deactivate Inc
   UI --> VV : showLocationMap()
 
   VV -> UI : confirmPersonFound()
-  UI -> Ctrl : handleVolunteerResponse()
-  Ctrl -> Inc : markResolved()
+  UI -> Agent : handleVolunteerResponse()
+  Agent -> Inc : markResolved()
   activate Inc
   hnote over Inc : Resolved
-  Inc --> Ctrl : locationAccessRevoked
+  Inc --> Agent : locationAccessRevoked
   deactivate Inc
-  Ctrl --> UI : searchResolved
+  Agent --> UI : searchResolved
   UI --> VV : showConfirmation()
 end
 
-deactivate Ctrl
+deactivate Agent
 deactivate UI
 deactivate VV
 @enduml

@@ -1,5 +1,5 @@
 @startuml
-title act UC10: Detect Wandering
+title act UC10: Detect Wandering (SafeReturnAgent Loop)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam ArrowColor #1B365D
@@ -10,9 +10,17 @@ skinparam ActivityBorderColor #1B365D
 start
 :Emit Door / Motion / Geofence Telemetry;
 
-|INGAT System|
-:Receive Sensor Signal (Monitoring);
-:Update Latest Location & Verify Anomaly (Verifying);
+|SafeReturnAgent & SafetyGateway|
+:Receive Sensor Signal (Monitoring -> Verifying);
+repeat
+  :Plan Next Step;
+  :Select & Invoke MCP Tool / Resource\n(iot://band/location / set_band_alert_state);
+  |HomeIoTSafetyMCP|
+  :Read Latest Location / Update Band Alert State;
+  |SafeReturnAgent & SafetyGateway|
+  :Evaluate Tool Result (Anomaly <= 90s SLA);
+repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
+
 if (Wandering Confirmed <= 90s?) then ([No])
   :Log Normal Event & Return to Monitoring;
   stop

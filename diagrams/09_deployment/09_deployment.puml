@@ -3,44 +3,73 @@ title Deployment Diagram — INGAT System (5 Physical Nodes)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam nodeStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 48
 skinparam ArrowColor #1B365D
-skinparam ArrowFontSize 10
+skinparam ArrowFontSize 9
 skinparam ArrowFontColor #1B365D
 
 node "End-User Devices" as ClientNode #EFF6FF {
-  component "Caregiver Mobile App" <<component>>
-  component "Elder Tablet" <<component>>
-  component "Clinician / Admin Web Portal" <<component>>
+  component "Caregiver Mobile App" as MobApp <<component>>
+  component "Elder Tablet" as TabApp <<component>>
+  component "Clinician / Admin Web Portal" as WebApp <<component>>
 }
 
 node "Home IoT & INGAT Band" as IoTNode #F0FDF4 {
-  component "INGAT Band (GNSS / IMU)" <<component>>
-  component "Door, Bed Mat & PIR Sensors" <<component>>
+  component "INGAT Band (GNSS / IMU)" as BandComp <<component>>
+  component "Door, Bed Mat & PIR Sensors" as SensComp <<component>>
 }
 
 node "Home Edge Hub\n(Raspberry Pi 5)" as EdgeNode #ECFDF5 {
-  component "Local Sensor Broker" <<component>>
-  component "Offline Rules Engine" <<component>>
+  component "Local Sensor Broker" as Broker <<component>>
+  component "Offline Rules Engine" as Rules <<component>>
 }
 
 node "Cloud Application Server" as CloudNode #FEFCE8 {
-  component "AI Agents\n(Companion, Coordinator, Safe-Return)" <<component>>
-  component "Safety Gateway" <<component>>
-  component "MCP Servers" <<component>>
+  component "CompanionAgent" as CompAgent <<component>>
+  component "CareCoordinatorAgent" as CoordAgent <<component>>
+  component "SafeReturnAgent" as SafeAgent <<component>>
+  component "SafetyGateway" as Gate <<component>>
+  component "MCPClient" as MCPClient <<component>>
+  component "ClinicBookingMCP" as ClinicMCP <<component>>
+  component "CognitiveHealthRecordsMCP" as CogMCP <<component>>
+  component "HomeIoTSafetyMCP" as IoTMCP <<component>>
 }
 
 node "Database & Event Server" as DataNode #F1F5F9 {
-  component "PostgreSQL / TimescaleDB" <<component>>
-  component "Redis (Event & Token Store)" <<component>>
+  component "PostgreSQL / TimescaleDB" as DB <<component>>
+  component "Redis (Event & Token Store)" as Redis <<component>>
 }
 
-' Layout Hints
+' Clean tiered layout inside Cloud Application Server
+CompAgent -[hidden]right- CoordAgent
+CoordAgent -[hidden]right- SafeAgent
+CompAgent -[hidden]down- Gate
+CoordAgent -[hidden]down- Gate
+SafeAgent -[hidden]down- Gate
+Gate -[hidden]down- MCPClient
+MCPClient -[hidden]down- ClinicMCP
+MCPClient -[hidden]down- CogMCP
+MCPClient -[hidden]down- IoTMCP
+ClinicMCP -[hidden]right- CogMCP
+CogMCP -[hidden]right- IoTMCP
+
+' Internal Cloud wiring (tiered fan, zero crossing arrows!)
+CompAgent -- Gate
+CoordAgent -- Gate
+SafeAgent -- Gate
+Gate -- MCPClient
+MCPClient -- ClinicMCP : <<MCP / JSON-RPC>>
+MCPClient -- CogMCP : <<MCP / JSON-RPC>>
+MCPClient -- IoTMCP : <<MCP / JSON-RPC>>
+
+' External Node Layout Hints
 IoTNode -[hidden]right- EdgeNode
 ClientNode -[hidden]right- CloudNode
 CloudNode -[hidden]down- DataNode
 EdgeNode -[hidden]down- CloudNode
 
-' Protocol Stereotypes
+' External Communication Links
 IoTNode -- EdgeNode : <<MQTT/TLS>>
 EdgeNode -- CloudNode : <<MQTT/TLS>>
 ClientNode -- CloudNode : <<HTTPS>>

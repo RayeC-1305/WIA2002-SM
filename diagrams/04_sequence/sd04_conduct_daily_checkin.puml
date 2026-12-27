@@ -11,48 +11,67 @@ autonumber
 
 actor "Care Recipient" as CR
 boundary ":ElderTabletUI" as UI
-control ":CompanionController" as Ctrl
+participant ":CompanionAgent" as Agent <<agent>>
+control ":MCPClient" as MCP
+participant ":CognitiveHealthRecordsMCP" as Server <<mcp>>
 entity ":CompanionSession" as Sess
-entity ":CognitiveAssessment" as Assess
 
 hnote over Sess : Idle
-[-> Ctrl : startCheckIn()
-activate Ctrl
-Ctrl -> Sess : createSession()
+[-> Agent : startCheckIn()
+activate Agent
+Agent -> Sess : createSession()
 activate Sess
-Sess --> Ctrl : sessionCreated
+Sess --> Agent : sessionCreated
 deactivate Sess
 
-Ctrl -> UI : playGreeting()
+Agent -> UI : playGreeting()
 activate UI
 UI --> CR : audioGreeting
 hnote over Sess : Listening
 
 activate CR
 CR -> UI : speakResponse()
-UI -> Ctrl : processVoiceInput()
+UI -> Agent : processVoiceInput()
 deactivate CR
 hnote over Sess : Processing
-Ctrl -> Sess : saveTranscript()
+Agent -> Sess : saveTranscript()
 activate Sess
-Sess --> Ctrl : transcriptSaved
+Sess --> Agent : transcriptSaved
 deactivate Sess
 
-Ctrl -> Ctrl : detectRiskPhrase()
-activate Ctrl #DBEAFE
-deactivate Ctrl
+Agent -> Agent : planNextAction()
+activate Agent #DBEAFE
+deactivate Agent
+Agent -> Agent : detectRiskPhrase()
+activate Agent #DBEAFE
+deactivate Agent
 
 break Risk phrase detected (safety halt)
-  Ctrl -> Sess : haltForCrisis()
+  Agent -> Sess : haltForCrisis()
   hnote over Sess : CrisisHalted
-  Ctrl -> UI : displayEmergencyHotlines()
+  Agent -> UI : displayEmergencyHotlines()
 end
 
-Ctrl -> Ctrl : generateReply()
-activate Ctrl #DBEAFE
-deactivate Ctrl
+Agent -> Agent : invokeTool()
+activate Agent #DBEAFE
+deactivate Agent
+Agent -> MCP : callTool(CognitiveHealthRecordsMCP, log_checkin, args)
+activate MCP
+MCP -> Server : executeTool()
+activate Server
+Server --> MCP : checkinResult
+deactivate Server
+MCP --> Agent : checkinResult
+deactivate MCP
+
+Agent -> Agent : evaluateResult()
+activate Agent #DBEAFE
+deactivate Agent
+Agent -> Agent : generateReply()
+activate Agent #DBEAFE
+deactivate Agent
 hnote over Sess : Replying
-Ctrl -> UI : playVoiceReply()
+Agent -> UI : playVoiceReply()
 note right of UI : {<= 2s voice reply SLA}
 UI --> CR : spokenReply
 deactivate UI
@@ -61,12 +80,20 @@ opt Care Recipient accepts optional game
   ref over CR, Sess : sd UC05: Play Cognitive Game (<<extend>>)
 end
 
-Ctrl -> Assess : saveAssessment()
-activate Assess
-hnote over Assess : Recorded
-Assess --> Ctrl : assessmentSaved
-deactivate Assess
-Ctrl -> Sess : completeSession()
+Agent -> MCP : callTool(CognitiveHealthRecordsMCP, save_assessment, args)
+activate MCP
+MCP -> Server : executeTool()
+activate Server
+note over Server : Updates :CognitiveAssessment (Recorded)
+Server --> MCP : assessmentSaved
+deactivate Server
+MCP --> Agent : assessmentSaved
+deactivate MCP
+
+Agent -> Sess : completeSession()
+activate Sess
 hnote over Sess : Completed
-deactivate Ctrl
+Sess --> Agent : sessionClosed
+deactivate Sess
+deactivate Agent
 @enduml

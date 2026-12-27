@@ -9,40 +9,70 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-control ":CareCoordinatorController" as Ctrl
-entity ":CognitiveAssessment" as Assess
-entity ":WeeklyReport" as Rep
-boundary ":MobileAppUI" as UI
 actor "Caregiver" as CG
+boundary ":MobileAppUI" as UI
+participant ":CareCoordinatorAgent" as Agent <<agent>>
+control ":SafetyGateway" as Gate
+control ":MCPClient" as MCP
+participant ":CognitiveHealthRecordsMCP" as Server <<mcp>>
 
-[-> Ctrl : analyseCognitiveTrend()
-activate Ctrl
-hnote over Assess : Analysing
+[-> Agent : analyseCognitiveTrend()
+activate Agent
+Agent -> Agent : planNextAction()
+activate Agent #DBEAFE
+deactivate Agent
 
-loop Retrieve recent weekly assessments
-  Ctrl -> Assess : computeRollingMean()
-  activate Assess
-  Assess --> Ctrl : trendMetrics
-  deactivate Assess
+Agent -> Gate : verifyConsent()
+activate Gate
+hnote over Gate : Evaluating
+Gate --> Agent : consentValid
+hnote over Gate : Audited
+deactivate Gate
+
+Agent -> Agent : invokeTool()
+activate Agent #DBEAFE
+deactivate Agent
+Agent -> MCP : readResource(cognitive://assessments/recent)
+activate MCP
+MCP -> Server : getResource()
+activate Server
+note over Server : Reads :CognitiveAssessment\n(External Health Records System)
+Server --> MCP : assessmentSeries
+deactivate Server
+MCP --> Agent : assessmentSeries
+deactivate MCP
+
+loop Compute rolling mean vs baseline
+  Agent -> Agent : evaluateResult()
+  activate Agent #DBEAFE
+  deactivate Agent
 end
 
 alt Significant drift detected vs baseline
-  Ctrl -> Assess : flagDrift()
-  activate Assess
-  hnote over Assess : DriftDetected
-  Assess --> Ctrl : driftFlagged
-  deactivate Assess
-  Ctrl -> UI : displayTrendAlert()
+  Agent -> MCP : callTool(CognitiveHealthRecordsMCP, flag_cognitive_drift, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  note over Server : :CognitiveAssessment -> DriftDetected
+  Server --> MCP : driftFlagged
+  deactivate Server
+  MCP --> Agent : driftFlagged
+  deactivate MCP
+  Agent -> UI : displayTrendAlert()
   activate UI
   UI --> CG : notifyCognitiveDrift
   deactivate UI
 else Within normal baseline range
-  hnote over Assess : Normal
-  Ctrl -> Rep : saveReport()
-  activate Rep
-  Rep --> Ctrl : summaryUpdated
-  deactivate Rep
+  Agent -> MCP : callTool(CognitiveHealthRecordsMCP, save_trend_summary, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  note over Server : :CognitiveAssessment -> Normal;\n:WeeklyReport updated
+  Server --> MCP : summaryUpdated
+  deactivate Server
+  MCP --> Agent : summaryUpdated
+  deactivate MCP
 end
 
-deactivate Ctrl
+deactivate Agent
 @enduml

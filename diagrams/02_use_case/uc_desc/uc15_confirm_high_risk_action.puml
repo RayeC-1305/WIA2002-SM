@@ -6,10 +6,16 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
+skinparam usecase<<agent-driven>> {
+  BackgroundColor #DBEAFE
+  BorderColor #1B365D
+  BorderThickness 1.5
+  FontStyle bold
+}
 actor "Caregiver" as CG
 rectangle "INGAT System" {
-  usecase "UC07: Book Memory Screening" as UC07
-  usecase "UC11: Coordinate Search" as UC11
+  usecase "UC07: Book Memory Screening" as UC07 <<agent-driven>>
+  usecase "UC11: Coordinate Search" as UC11 <<agent-driven>>
   usecase "UC15: Confirm High-Risk Action" as UC15
 }
 CG -- UC15

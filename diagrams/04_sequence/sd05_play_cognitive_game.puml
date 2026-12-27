@@ -11,41 +11,44 @@ autonumber
 
 actor "Care Recipient" as CR
 boundary ":ElderTabletUI" as UI
-control ":CompanionController" as Ctrl
+participant ":CompanionAgent" as Agent <<agent>>
 entity ":CompanionSession" as Sess
 
-activate Ctrl
-Ctrl -> Ctrl : startCognitiveGame()
-activate Ctrl #DBEAFE
-deactivate Ctrl
+activate Agent
+Agent -> Agent : startCognitiveGame()
+activate Agent #DBEAFE
+deactivate Agent
 hnote over Sess : PlayingGame
 
 loop 3 to 5 game prompts
-  Ctrl -> UI : displayGamePrompt()
+  Agent -> UI : displayGamePrompt()
   activate UI
   UI --> CR : presentPrompt
   activate CR
   CR -> UI : answerPrompt()
-  UI -> Ctrl : evaluateGameAnswer()
+  UI -> Agent : evaluateGameAnswer()
   deactivate CR
 
   alt Care Recipient stops early
-    Ctrl -> Sess : saveSessionResult()
-    Ctrl -> UI : playGameFeedback()
-  else Valid answer recorded
-    Ctrl -> Sess : addGameScore()
+    Agent -> Sess : saveSessionResult()
     activate Sess
-    Sess --> Ctrl : scoreAdded
+    Sess --> Agent : partialSaved
     deactivate Sess
-    Ctrl -> UI : playGameFeedback()
+    Agent -> UI : playGameFeedback()
+  else Valid answer recorded
+    Agent -> Sess : addGameScore()
+    activate Sess
+    Sess --> Agent : scoreAdded
+    deactivate Sess
+    Agent -> UI : playGameFeedback()
   end
   deactivate UI
 end
 
-Ctrl -> Sess : completeSession()
+Agent -> Sess : completeSession()
 activate Sess
 hnote over Sess : Completed
-Sess --> Ctrl : sessionUpdated
+Sess --> Agent : sessionUpdated
 deactivate Sess
-deactivate Ctrl
+deactivate Agent
 @enduml

@@ -10,5 +10,7 @@ actor "Caregiver" as CG
 rectangle "INGAT System — Module 1: Onboarding & Governance" {
   usecase "UC01: Register Household" as UC01
 }
+actor "Home IoT &\nINGAT Band" as IOT <<system>>
 CG -- UC01
+UC01 -- IOT
 @enduml

@@ -6,9 +6,17 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
+skinparam usecase<<agent-driven>> {
+  BackgroundColor #DBEAFE
+  BorderColor #1B365D
+  BorderThickness 1.5
+  FontStyle bold
+}
 actor "Caregiver" as CG
 rectangle "INGAT System — Module 3: Cognitive Care & Clinical" {
-  usecase "UC06: Analyse Cognitive Trend" as UC06
+  usecase "UC06: Analyse Cognitive Trend" as UC06 <<agent-driven>>
 }
+actor "External Health\nRecords System" as EHR <<system>>
 CG -- UC06
+UC06 -- EHR
 @enduml

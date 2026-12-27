@@ -10,5 +10,7 @@ actor "Clinician" as CL
 rectangle "INGAT System — Module 3: Cognitive Care & Clinical" {
   usecase "UC13: Review Patient Report" as UC13
 }
+actor "External Health\nRecords System" as EHR <<system>>
 CL -- UC13
+UC13 -- EHR
 @enduml

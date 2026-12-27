@@ -1,0 +1,148 @@
+@startuml
+title Component Diagram — INGAT Agentic AI & MCP Architecture
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+skinparam ArrowColor #1B365D
+skinparam ArrowFontSize 9
+skinparam ArrowFontColor #1B365D
+skinparam nodesep 30
+skinparam ranksep 68
+
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #1B365D
+  FontSize 10
+}
+skinparam component<<agent>> {
+  BackgroundColor #DBEAFE
+  BorderColor #1B365D
+  BorderThickness 1.5
+  FontStyle bold
+}
+skinparam component<<mcp>> {
+  BackgroundColor #ECFDF5
+  BorderColor #1B365D
+  BorderThickness 1.4
+  FontStyle bold
+}
+skinparam component<<external>> {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+}
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+  FontColor #1B365D
+  FontStyle bold
+}
+skinparam database {
+  BackgroundColor #F1F5F9
+  BorderColor #1B365D
+}
+skinparam interface {
+  BackgroundColor #FFFFFF
+  BorderColor #1B365D
+}
+
+package "UI Layer" as UI_PKG {
+  component "ElderTabletUI" as TabletUI <<component>>
+  component "MobileAppUI" as MobileUI <<component>>
+  component "WebPortalUI" as WebUI <<component>>
+}
+
+package "Agentic AI Layer (Internal)" as AGENT_PKG {
+  component "CompanionAgent" as CompAgent <<agent>>
+  component "CareCoordinatorAgent" as CoordAgent <<agent>>
+  component "SafeReturnAgent" as SafeAgent <<agent>>
+}
+
+package "Safety & MCP Client Layer" as GATE_PKG {
+  component "MCPClient\n(Unified MCP JSON-RPC Client)" as MCPClient <<component>>
+  component "SafetyGateway\n(Policy, Consent, HITL Token & Audit)" as Gate <<component>>
+}
+
+package "MCP Server Layer" as MCP_PKG {
+  component "ClinicBookingMCP" as ClinicMCP <<mcp>>
+  component "CognitiveHealthRecordsMCP" as CogMCP <<mcp>>
+  component "HomeIoTSafetyMCP" as IoTMCP <<mcp>>
+}
+
+' Provided interfaces (lollipop) on each MCP Server
+interface "IClinicBooking" as ICB
+interface "ICognitiveRecords" as ICR
+interface "IHomeIoTSafety" as IHS
+
+' Required interfaces (socket) toward External Systems
+interface "IClinicAPI" as IClinicExt
+interface "IEHRAPI" as IEHRExt
+interface "IIoTTelemetry" as IIoTExt
+
+package "External Systems" as EXT_PKG {
+  component "Memory Clinic System" as ClinicSys <<external>>
+  component "External Health\nRecords System" as EHRSys <<external>>
+  component "Home IoT &\nINGAT Band" as IoTSys <<external>>
+}
+
+package "Data Stores" as DATA_PKG {
+  database "PostgreSQL /\nTimescaleDB" as DB
+  database "Redis\n(Event & Token Store)" as Redis
+}
+
+' Vertical alignment hints to eliminate crossings
+TabletUI -[hidden]right- MobileUI
+MobileUI -[hidden]right- WebUI
+CompAgent -[hidden]right- CoordAgent
+CoordAgent -[hidden]right- SafeAgent
+MCPClient -[hidden]right- Gate
+ClinicMCP -[hidden]right- CogMCP
+CogMCP -[hidden]right- IoTMCP
+ClinicSys -[hidden]right- EHRSys
+EHRSys -[hidden]right- IoTSys
+DB -[hidden]right- Redis
+
+' UI -> Agents / SafetyGateway
+TabletUI --> CompAgent : <<HTTPS>>
+TabletUI --> CoordAgent : <<HTTPS>>
+MobileUI --> CoordAgent : <<HTTPS>>
+MobileUI --> SafeAgent : <<HTTPS>>
+MobileUI --> Gate : <<HTTPS>>
+WebUI --> CoordAgent : <<HTTPS>>
+WebUI --> Gate : <<HTTPS>>
+
+' Agents -> MCPClient & SafetyGateway
+CompAgent --> MCPClient : <<MCP / JSON-RPC>>
+CoordAgent --> MCPClient : <<MCP / JSON-RPC>>
+SafeAgent --> MCPClient : <<MCP / JSON-RPC>>
+CompAgent --> Gate : policy check
+CoordAgent --> Gate : consent / UC15
+SafeAgent --> Gate : consent / UC15
+Gate --> MCPClient : authorised call
+
+' MCPClient requires --( and MCP Servers provide )--
+MCPClient --( ICB
+MCPClient --( ICR
+MCPClient --( IHS
+ICB )-- ClinicMCP
+ICR )-- CogMCP
+IHS )-- IoTMCP
+
+' MCP Servers require external system interfaces
+ClinicMCP --( IClinicExt
+CogMCP --( IEHRExt
+IoTMCP --( IIoTExt
+IClinicExt --() ClinicSys
+IEHRExt --() EHRSys
+IIoTExt --() IoTSys
+
+' Persistence & Token / Event Store (matched top-to-bottom = zero crossings!)
+CogMCP --> DB : assessments & reports
+IoTMCP --> Redis : live telemetry events
+Gate --> DB : audit & policy logs
+Gate --> Redis : single-use HITL tokens
+
+legend bottom
+  **UML 2.5 Notation:**  () = Provided Interface (lollipop)  |  --( = Required Interface (socket)  |  <<agent>> = Autonomous AI Agent (internal)  |  <<mcp>> = Model Context Protocol Server
+endlegend
+@enduml

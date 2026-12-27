@@ -1,26 +1,40 @@
 @startuml
-title act UC06: Analyse Cognitive Trend
+title act UC06: Analyse Cognitive Trend (CareCoordinatorAgent Loop)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|INGAT System|
+|Caregiver|
 start
-:Receive Trigger for Trend Analysis;
-:Retrieve Recent Cognitive Assessments (Analysing);
-:Compute Rolling Mean vs Baseline;
+:Receive / Trigger Cognitive Trend Check;
+
+|CareCoordinatorAgent & SafetyGateway|
+:Verify Consent via SafetyGateway;
+if (Consent Granted?) then ([No])
+  :Audit Denial & Abort;
+  stop
+else ([Yes])
+endif
+
+repeat
+  :Plan Next Step (Analysing);
+  :Select & Invoke MCP Tool / Resource\n(cognitive://assessments/recent,\nflag_cognitive_drift / save_trend_summary);
+  |CognitiveHealthRecordsMCP / EHR|
+  :Return Assessment Data / Persist Outcome;
+  |CareCoordinatorAgent & SafetyGateway|
+  :Evaluate Tool Result (Rolling Mean vs Baseline);
+repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
+
 if (Significant Drift Detected?) then ([Yes])
-  :Flag Assessment (DriftDetected);
-  :Send Trend Alert Notification;
+  :Flag Assessment (DriftDetected)\n& Send Trend Alert;
   |Caregiver|
   :Review Drift Alert & Evidence Summary;
   stop
 else ([No])
-  |INGAT System|
-  :Mark Assessment Status (Normal);
-  :Update Weekly Report Summary;
+  |CareCoordinatorAgent & SafetyGateway|
+  :Mark Normal & Update Weekly Report;
   stop
 endif
 @enduml

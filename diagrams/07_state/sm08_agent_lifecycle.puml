@@ -1,0 +1,38 @@
+@startuml
+title sm08: Agent Lifecycle State Machine
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam nodesep 45
+skinparam ranksep 52
+skinparam ArrowColor #1B365D
+skinparam state {
+  BackgroundColor #EDF2F8
+  BorderColor #1B365D
+}
+
+[*] --> Idle
+
+Idle -down-> Planning : goalReceived
+
+Planning -down-> InvokingTool : lowRiskToolSelected
+Planning -right-> AwaitingHumanConfirmation : highRiskToolSelected [requires UC15]
+
+AwaitingHumanConfirmation -down-> InvokingTool : approvalTokenValidated
+AwaitingHumanConfirmation -down-> Failed : approvalRejected /\ntokenExpired
+
+InvokingTool -down-> AwaitingResult : mcpRequestSent
+
+AwaitingResult -left-> Planning : resultReceived\n[moreStepsNeeded]
+AwaitingResult -down-> Completed : resultReceived\n[goalAchieved]
+AwaitingResult -right-> Failed : toolError / timeout\n[retriesExhausted]
+
+Completed -up-> Idle : resetSession
+Failed -up-> Idle : resetSession
+
+note right of AwaitingHumanConfirmation
+  High-risk MCP tool calls pause
+  until SafetyGateway validates a
+  single-use UC15 approval token
+  (24h expiry window).
+end note
+@enduml

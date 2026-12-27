@@ -9,41 +9,65 @@ skinparam ParticipantBackgroundColor #EDF2F8
 skinparam ParticipantBorderColor #1B365D
 autonumber
 
-actor "Home IoT &\nINGAT Band" as IOT
+actor "Home IoT &\nINGAT Band" as IOT <<system>>
 boundary ":IoTSensorInterface" as Ifc
-control ":SafeReturnController" as Ctrl
-entity ":INGATBand" as Band
+participant ":SafeReturnAgent" as Agent <<agent>>
+control ":MCPClient" as MCP
+participant ":HomeIoTSafetyMCP" as Server <<mcp>>
 entity ":WanderingIncident" as Inc
 
 hnote over Inc : Monitoring
 IOT -> Ifc : receiveSensorSignal()
 activate Ifc
-Ifc -> Ctrl : evaluateWanderingRisk()
+Ifc -> Agent : evaluateWanderingRisk()
 deactivate Ifc
-activate Ctrl
+activate Agent
 hnote over Inc : Verifying
 
-Ctrl -> Band : updateLocation()
-activate Band
-Band --> Ctrl : latestLocation
-deactivate Band
+Agent -> Agent : planNextAction()
+activate Agent #DBEAFE
+deactivate Agent
+Agent -> MCP : readResource(iot://band/location)
+activate MCP
+MCP -> Server : getResource()
+activate Server
+Server --> MCP : latestLocation
+deactivate Server
+MCP --> Agent : latestLocation
+deactivate MCP
 
-note right of Ctrl : {<= 90s wandering confirmation}
+Agent -> Agent : evaluateResult()
+activate Agent #DBEAFE
+deactivate Agent
+note right of Agent : {<= 90s wandering confirmation SLA}
 
 alt Anomaly below threshold (normal routine)
   hnote over Inc : Monitoring
-  Ctrl -> Ctrl : logNormalEvent()
-  activate Ctrl #DBEAFE
-  deactivate Ctrl
+  Agent -> Agent : logNormalEvent()
+  activate Agent #DBEAFE
+  deactivate Agent
 else Confirmed wandering event
-  Ctrl -> Inc : openIncident()
+  Agent -> Inc : openIncident()
   activate Inc
   hnote over Inc : Confirmed
-  hnote over Band : AlertActive
-  Inc --> Ctrl : incidentOpened
+  Inc --> Agent : incidentOpened
   deactivate Inc
-  ref over Ctrl, Inc : sd UC11: Coordinate Search (<<include>>)
+
+  Agent -> Agent : invokeTool()
+  activate Agent #DBEAFE
+  deactivate Agent
+  Agent -> MCP : callTool(HomeIoTSafetyMCP, set_band_alert_state, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  note over Server : :INGATBand -> AlertActive
+  Server --> MCP : alertStateActive
+  deactivate Server
+  MCP --> Agent : alertStateActive
+  deactivate MCP
+
+  ref over Agent, Inc : sd UC11: Coordinate Search (<<include>>)
 end
 
-deactivate Ctrl
+deactivate Agent
 @enduml

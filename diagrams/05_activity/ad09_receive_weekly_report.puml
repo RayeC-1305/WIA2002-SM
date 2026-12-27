@@ -1,25 +1,34 @@
 @startuml
-title act UC09: Receive Weekly Report
+title act UC09: Receive Weekly Report (CareCoordinatorAgent Loop)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|INGAT System|
+|Caregiver|
 start
-:Aggregate Weekly Check-in & Adherence Data;
-if (Sufficient Data Available?) then ([Yes])
-  :Generate Full Weekly Report (Reported);
-else ([No])
-  :Generate Partial Summary Report;
-endif
+:Weekly Report Schedule / Request;
+
+|CareCoordinatorAgent & SafetyGateway|
+:Verify Consent via SafetyGateway;
+repeat
+  :Plan Next Step;
+  :Select & Invoke MCP Tool / Resource\n(cognitive://weekly/aggregates,\nsave_weekly_report / export_report_pdf);
+  |CognitiveHealthRecordsMCP / EHR|
+  :Aggregate Data / Store Report / Build PDF;
+  |CareCoordinatorAgent & SafetyGateway|
+  :Evaluate Tool Result;
+repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
+
 :Notify Caregiver Report Is Ready;
 
 |Caregiver|
 :Open Weekly Report Dashboard;
 if (Export PDF?) then ([Yes])
-  |INGAT System|
+  |CareCoordinatorAgent & SafetyGateway|
+  :Invoke export_report_pdf via MCPClient;
+  |CognitiveHealthRecordsMCP / EHR|
   :Generate Clinical PDF File;
   |Caregiver|
   :Download PDF Report;

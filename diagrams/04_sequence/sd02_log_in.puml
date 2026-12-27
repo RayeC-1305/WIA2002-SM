@@ -28,7 +28,6 @@ activate Acc
 
 alt Valid credentials
   Acc --> Ctrl : credentialsValid
-  deactivate Acc
   Ctrl -> Ctrl : loadUserRole()
   activate Ctrl #DBEAFE
   deactivate Ctrl
@@ -37,12 +36,12 @@ alt Valid credentials
   UI --> User : showDashboard()
 else Invalid credentials or max retries exceeded
   Acc --> Ctrl : credentialsInvalid
-  deactivate Acc
   hnote over Acc : Locked
   Ctrl --> UI : authFailed
   UI --> User : showLoginError()
 end
 
+deactivate Acc
 deactivate Ctrl
 deactivate UI
 deactivate User

@@ -4,21 +4,21 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 
 robust "INGATBand" as IOT
-robust "SafeReturnController" as CTRL
+robust "SafeReturnAgent" as AGENT
 robust "WanderingIncident" as INC
 
 @0
 IOT is Online
-CTRL is Monitoring
+AGENT is Monitoring
 INC is Monitoring
 
 @10
-CTRL is Verifying
+AGENT is Verifying
 INC is Verifying
 
 @80
 IOT is AlertActive
-CTRL is Confirmed
+AGENT is Confirmed
 INC is Confirmed
 
 @120

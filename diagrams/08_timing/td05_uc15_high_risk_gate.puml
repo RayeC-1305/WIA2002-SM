@@ -7,6 +7,8 @@ robust "SafetyGateway" as GATE
 robust "ConfirmationToken" as TOK
 robust "PolicyAndAuditLog" as LOG
 
+scale 1 as 120 pixels
+
 @0
 GATE is Idle
 TOK is None

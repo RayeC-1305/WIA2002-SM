@@ -6,11 +6,17 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
-actor "Home IoT &\nINGAT Band" as IOT
-rectangle "INGAT System — Module 4: Wandering & Safe-Return" {
-  usecase "UC10: Detect Wandering" as UC10
-  usecase "UC11: Coordinate Search" as UC11
+skinparam usecase<<agent-driven>> {
+  BackgroundColor #DBEAFE
+  BorderColor #1B365D
+  BorderThickness 1.5
+  FontStyle bold
 }
-IOT -- UC10
+rectangle "INGAT System — Module 4: Wandering & Safe-Return" {
+  usecase "UC10: Detect Wandering" as UC10 <<agent-driven>>
+  usecase "UC11: Coordinate Search" as UC11 <<agent-driven>>
+}
+actor "Home IoT &\nINGAT Band" as IOT <<system>>
+UC10 -- IOT
 UC10 ..> UC11 : <<include>>
 @enduml

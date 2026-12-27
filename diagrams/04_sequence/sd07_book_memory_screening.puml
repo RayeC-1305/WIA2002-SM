@@ -11,45 +11,64 @@ autonumber
 
 actor "Caregiver" as CG
 boundary ":MobileAppUI" as UI
-control ":CareCoordinatorController" as Ctrl
+participant ":CareCoordinatorAgent" as Agent <<agent>>
 control ":SafetyGateway" as Gate
-entity ":ScreeningAppointment" as Appt
+control ":MCPClient" as MCP
+participant ":ClinicBookingMCP" as Server <<mcp>>
 
-activate Ctrl
-Ctrl -> Ctrl : findScreeningSlots()
-activate Ctrl #DBEAFE
-deactivate Ctrl
+[-> Agent : findScreeningSlots()
+activate Agent
+Agent -> Agent : planNextAction()
+activate Agent #DBEAFE
+deactivate Agent
 
-Ctrl -> Appt : createDraft()
-activate Appt
-hnote over Appt : Drafted
-Appt --> Ctrl : draftCreated
-deactivate Appt
+Agent -> Agent : invokeTool()
+activate Agent #DBEAFE
+deactivate Agent
+Agent -> MCP : callTool(ClinicBookingMCP, find_screening_slots, args)
+activate MCP
+MCP -> Server : executeTool()
+activate Server
+note over Server : Queries Memory Clinic System
+Server --> MCP : availableSlots
+deactivate Server
+MCP --> Agent : availableSlots
+deactivate MCP
+
+Agent -> Agent : evaluateResult()
+activate Agent #DBEAFE
+deactivate Agent
+note over Agent : Creates :ScreeningAppointment (Drafted)
 
 ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<include>>)
-note right of Gate : {24h approval expiry;\nUC15 owns card, token & audit}
+note right of Gate : {24h approval expiry;\nUC15 owns card, single-use token & audit}
 
 alt Approved within 24h
-  Ctrl -> Appt : bookSlot()
-  activate Appt
-  hnote over Appt : Booked
-  Appt --> Ctrl : bookingRef
-  deactivate Appt
-  Ctrl -> UI : showConfirmation()
+  Agent -> MCP : callTool(ClinicBookingMCP, book_screening_slot, signedToken)
+  activate MCP
+  MCP -> Gate : verifySafetyPolicy()
+  activate Gate
+  note right of Gate : Validates single-use token\nfrom UC15 before booking
+  Gate --> MCP : policyAndTokenValid
+  deactivate Gate
+  MCP -> Server : executeTool()
+  activate Server
+  note over Server : :ScreeningAppointment -> Booked
+  Server --> MCP : bookingRef
+  deactivate Server
+  MCP --> Agent : bookingRef
+  deactivate MCP
+  Agent -> UI : showConfirmation()
   activate UI
   UI --> CG : bookingConfirmed
   deactivate UI
 else Declined or 24h expired
-  Ctrl -> Appt : markExpired()
-  activate Appt
-  hnote over Appt : Expired
-  Appt --> Ctrl : closed
-  deactivate Appt
-  Ctrl -> UI : showValidationError()
+  note over Agent : :ScreeningAppointment -> Expired
+  Agent -> UI : showValidationError()
   activate UI
   UI --> CG : bookingExpiredOrDeclined
   deactivate UI
 end
 
-deactivate Ctrl
+deactivate Agent
 @enduml

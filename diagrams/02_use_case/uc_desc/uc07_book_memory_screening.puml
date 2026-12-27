@@ -6,11 +6,19 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
 }
+skinparam usecase<<agent-driven>> {
+  BackgroundColor #DBEAFE
+  BorderColor #1B365D
+  BorderThickness 1.5
+  FontStyle bold
+}
 actor "Caregiver" as CG
 rectangle "INGAT System — Module 3: Cognitive Care & Clinical" {
-  usecase "UC07: Book Memory Screening" as UC07
+  usecase "UC07: Book Memory Screening" as UC07 <<agent-driven>>
   usecase "UC15: Confirm High-Risk Action" as UC15
 }
+actor "Memory Clinic\nSystem" as MCS <<system>>
 CG -- UC07
 UC07 ..> UC15 : <<include>>
+UC07 -- MCS
 @enduml
