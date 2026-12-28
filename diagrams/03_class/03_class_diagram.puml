@@ -139,6 +139,7 @@ package "Control & Agentic AI Core" as PKG_C {
     + registerHousehold(): void
     + validateDetails(): Boolean
     + authenticateUser(): Boolean
+    + verifyMfaChallenge(): Boolean
     + loadUserRole(): String
     + getConsents(): List
     + updateConsent(): void
@@ -158,6 +159,7 @@ package "Control & Agentic AI Core" as PKG_C {
   class CompanionAgent <<agent>> {
     + startCheckIn(): void
     + processVoiceInput(): void
+    + extractSpeechBiomarkers(): Map
     + detectRiskPhrase(): Boolean
     + generateReply(): String
     + startCognitiveGame(): void
@@ -336,6 +338,10 @@ package "Domain Entity Classes (11)" as PKG_E {
     - assessmentId: String
     - compositeScore: Float
     - baselineZScore: Float
+    - pauseDurationMs: Float
+    - speechToPauseRatio: Float
+    - pitchVarianceF0: Float
+    - wordFindingLatencyMs: Float
     - driftDetected: Boolean
     - status: String
     + initialCalibration(): void
@@ -362,6 +368,7 @@ package "Domain Entity Classes (11)" as PKG_E {
     - incidentId: String
     - anomalyScore: Float
     - escalationTier: Int
+    - routineModelRef: String
     - status: String
     + systemReady(): void
     + openIncident(): void

@@ -56,6 +56,21 @@ hnote over Gate : Audited
 Gate --> Agent : assessmentSeries
 deactivate Gate
 
+Agent -> Gate : verifySafetyPolicy(get_baseline, Low)
+activate Gate
+hnote over Gate : Evaluating
+Gate -> MCP : callTool(CognitiveHealthRecordsMCP, get_baseline, args)
+activate MCP
+MCP -> Server : executeTool()
+activate Server
+Server --> MCP : baselineStats
+deactivate Server
+MCP --> Gate : baselineStats
+deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : baselineStats
+deactivate Gate
+
 Agent -> Gate : verifySafetyPolicy(get_cognitive_trend, Low)
 activate Gate
 hnote over Gate : Evaluating
@@ -80,6 +95,10 @@ alt Significant drift detected vs baseline
   activate Agent #DBEAFE
   deactivate Agent
   note right of Agent : Internal operation:\n:CognitiveAssessment -> DriftDetected
+  opt Nocturnal restlessness indicator
+    Agent ->> Agent : publish(WanderingRiskRaised)\n-> SafeReturnAgent
+    note right of Agent : Table 5.3 event bus message:\ncontracts geofence threshold
+  end
   Agent -> UI : displayTrendAlert()
   activate UI
   UI --> CG : notifyCognitiveDrift

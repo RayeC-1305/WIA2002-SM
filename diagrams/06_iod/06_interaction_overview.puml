@@ -33,7 +33,7 @@ partition "2. Concurrent Care & Continuous Wandering Monitoring" {
         :<<ref>>\n**sd05: UC05 Play Cognitive Game**\n(returns score; UC04 saves & closes once);
       else ([No])
       endif
-      :record_assessment() & completeSession() once;
+      :record_assessment() & completeSession() once\n[publish AssessmentReady -> CareCoordinatorAgent];
     endif
   fork again
     :<<ref>>\n**sd08: UC08 Manage Medication**;
@@ -42,7 +42,7 @@ partition "2. Concurrent Care & Continuous Wandering Monitoring" {
     :<<ref>>\n**sd09: UC09 Receive Weekly Report**;
     :<<ref>>\n**sd13: UC13 Review Patient Report** (Clinician);
     if (Significant Drift Detected?) then ([Yes])
-      :<<ref>>\n**sd07: UC07 Book Memory Screening**\n(includes **sd15: UC15** — single call, 24h expiry);
+      :<<ref>>\n**sd07: UC07 Book Memory Screening**\n(includes **sd15: UC15** — single call, 24h expiry;\noptional share_report_with_clinic / reschedule / cancel);\n[WanderingRiskRaised -> SafeReturnAgent if nocturnal];
     else ([No])
     endif
   fork again
@@ -52,12 +52,12 @@ partition "2. Concurrent Care & Continuous Wandering Monitoring" {
     else ([Yes — <<extend>>])
       :<<ref>>\n**sd11: UC11 Coordinate Search**\n(Parallel play_audio + notify_caregiver <= 120s from door-open);
       if (Person Confirmed Safe?) then ([Yes])
-        :close_incident() (Closed);
+        :close_incident() [IncidentClosed -> CareCoordinatorAgent];
       else ([No — Escalate])
         if (Caregiver Responds?\n[<= 300s from door-open]) then ([Handles Directly])
           :Caregiver Acknowledges Incident;
           if (Confirmed Safe?) then ([Yes])
-            :close_incident() (Closed);
+            :close_incident() [IncidentClosed -> CareCoordinatorAgent];
           else ([No — Still Searching])
             :Keep Incident OPEN & Keep Alerting;
           endif
@@ -66,7 +66,7 @@ partition "2. Concurrent Care & Continuous Wandering Monitoring" {
           if (Approved?) then ([Yes])
             :alert_volunteers() (max 1x)\n<<ref>> **sd12: UC12 Respond to Search Request**;
             if (Person Found Safe?) then ([Yes])
-              :Revoke Access & close_incident();
+              :Revoke Access, close_incident()\n[IncidentClosed -> CareCoordinatorAgent];
             else ([No — Unsuccessful Search])
               :Show 999 Guidance + Interactive UC15\nfor create_police_report_pack (Never Auto-Contact);\nKeep Incident OPEN & Keep Alerting;
             endif
@@ -78,7 +78,7 @@ partition "2. Concurrent Care & Continuous Wandering Monitoring" {
           if (Pre-Consent Granted?) then ([Yes])
             :alert_volunteers() (<= 300s, max 1x)\n<<ref>> **sd12: UC12 Respond to Search Request**;
             if (Person Found Safe?) then ([Yes])
-              :Revoke Access & close_incident();
+              :Revoke Access, close_incident()\n[IncidentClosed -> CareCoordinatorAgent];
             else ([No — Unsuccessful Search])
               :Show 999 Guidance + Interactive UC15\nfor create_police_report_pack (Never Auto-Contact);\nKeep Incident OPEN & Keep Alerting;
             endif

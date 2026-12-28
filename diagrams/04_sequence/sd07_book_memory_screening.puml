@@ -73,6 +73,24 @@ alt Approved within 24h (signedToken issued)
   hnote over Gate : Audited
   Gate --> Agent : bookingRef
   deactivate Gate
+
+  opt Caregiver approves sharing trend summary with clinic
+    ref over CG, Gate : sd UC15: Confirm High-Risk Action\n(share_report_with_clinic, High)
+    Agent -> Gate : executeWithToken(share_report_with_clinic, shareToken)
+    activate Gate
+    Gate -> Gate : validateAndConsume()
+    activate Gate #DBEAFE
+    deactivate Gate
+    Gate -> MCP : callTool(CognitiveHealthRecordsMCP, share_report_with_clinic, args)
+    activate MCP
+    note right of MCP : Routes to CognitiveHealthRecordsMCP;\nwithout approval report stays local
+    MCP --> Gate : sharedReportUrl
+    deactivate MCP
+    hnote over Gate : Audited
+    Gate --> Agent : sharedReportUrl
+    deactivate Gate
+  end
+
   Agent -> UI : showConfirmation()
   activate UI
   UI --> CG : bookingConfirmed
@@ -83,6 +101,40 @@ else Declined or 24h expired
   activate UI
   UI --> CG : bookingExpiredOrDeclined
   deactivate UI
+end
+
+opt Manage existing appointment (Journey C: reschedule / cancel)
+  note over Agent, Server : Uses clinic://appointments/{id} & clinic://directory [RO]\nAll High-risk changes require UC15 single-use token
+  CG -> UI : requestRescheduleOrCancel()
+  activate UI
+  UI -> Agent : manageAppointment()
+  deactivate UI
+  ref over CG, Gate : sd UC15: Confirm High-Risk Action\n(reschedule_appointment / cancel_appointment, High)
+  alt Approved within 24h
+    Agent -> Gate : executeWithToken(reschedule_appointment / cancel_appointment, modToken)
+    activate Gate
+    Gate -> Gate : validateAndConsume()
+    activate Gate #DBEAFE
+    deactivate Gate
+    Gate -> MCP : callTool(ClinicBookingMCP, reschedule_appointment / cancel_appointment, args)
+    activate MCP
+    MCP -> Server : executeTool()
+    activate Server
+    note over Server : Updates :ScreeningAppointment\n(Booked / Cancelled)
+    Server --> MCP : updatedStatus
+    deactivate Server
+    MCP --> Gate : updatedStatus
+    deactivate MCP
+    hnote over Gate : Audited
+    Gate --> Agent : updatedStatus
+    deactivate Gate
+    Agent -> UI : showConfirmation()
+    activate UI
+    UI --> CG : appointmentUpdated
+    deactivate UI
+  else Declined or 24h expired
+    note over Agent : Appointment remains unchanged
+  end
 end
 
 deactivate Agent

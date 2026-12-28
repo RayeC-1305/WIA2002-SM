@@ -29,6 +29,10 @@ repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met
 
 if (Significant Drift Detected?) then ([Yes])
   :Internal: flagDrift() (DriftDetected)\n& Send Trend Alert;
+  if (Nocturnal Restlessness Raised?) then ([Yes])
+    :Publish WanderingRiskRaised\n-> SafeReturnAgent (Table 5.3);
+  else ([No])
+  endif
   |Caregiver|
   :Review Drift Alert & Evidence Summary;
   stop

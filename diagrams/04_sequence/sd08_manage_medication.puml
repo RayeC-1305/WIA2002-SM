@@ -12,21 +12,32 @@ autonumber
 actor "Caregiver" as CG
 boundary ":MobileAppUI" as UI
 participant ":CareCoordinatorAgent" as Agent <<agent>>
-entity ":MedicationPlan" as Plan
+control ":SafetyGateway" as Gate
+control ":MCPClient" as MCP
+participant ":CognitiveHealthRecordsMCP" as Server <<mcp>>
 boundary ":ElderTabletUI" as TabletUI
 actor "Care Recipient" as CR
 
-note over UI, TabletUI : Dual-actor, dual-device UC:\nCaregiver uses :MobileAppUI;\nCare Recipient uses :ElderTabletUI
+note over UI, TabletUI : Dual-actor, dual-device UC:\nCaregiver uses :MobileAppUI; Care Recipient uses :ElderTabletUI.\nMCP tools pass SafetyGateway (7-check) -> MCPClient.
 
 activate CG
 CG -> UI : submitMedicationSchedule()
 activate UI
 UI -> Agent : saveMedicationPlan()
 activate Agent
-Agent -> Plan : savePlan()
-activate Plan
-Plan --> Agent : planSaved
-deactivate Plan
+Agent -> Gate : verifySafetyPolicy(get_medication_plan, Low)
+activate Gate
+Gate -> MCP : callTool(CognitiveHealthRecordsMCP, get_medication_plan, args)
+activate MCP
+MCP -> Server : executeTool()
+activate Server
+note over Server : Reads records://recipients/{id}/medication-plan [RO]
+Server --> MCP : medicationPlan
+deactivate Server
+MCP --> Gate : medicationPlan
+deactivate MCP
+Gate --> Agent : medicationPlan
+deactivate Gate
 Agent --> UI : scheduleConfirmed
 deactivate Agent
 UI --> CG : showConfirmation()
@@ -44,20 +55,37 @@ alt Dose taken
   CR -> TabletUI : confirmDoseTaken()
   deactivate CR
   TabletUI -> Agent : logMedicationIntake()
-  Agent -> Plan : recordDose()
-  activate Plan
-  Plan --> Agent : adherenceUpdated
-  deactivate Plan
+  Agent -> Gate : verifySafetyPolicy(log_medication_event, Medium)
+  activate Gate
+  Gate -> MCP : callTool(CognitiveHealthRecordsMCP, log_medication_event, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  note over Server : Updates :MedicationPlan adherence
+  Server --> MCP : adherenceUpdated
+  deactivate Server
+  MCP --> Gate : adherenceUpdated
+  deactivate MCP
+  Gate --> Agent : adherenceUpdated
+  deactivate Gate
 else Dose missed or skipped
   activate CG
   CG -> UI : markDoseMissed()
   deactivate CG
   activate UI
   UI -> Agent : logMedicationIntake()
-  Agent -> Plan : recordDose()
-  activate Plan
-  Plan --> Agent : missedLogged
-  deactivate Plan
+  Agent -> Gate : verifySafetyPolicy(log_medication_event, Medium)
+  activate Gate
+  Gate -> MCP : callTool(CognitiveHealthRecordsMCP, log_medication_event, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  Server --> MCP : missedLogged
+  deactivate Server
+  MCP --> Gate : missedLogged
+  deactivate MCP
+  Gate --> Agent : missedLogged
+  deactivate Gate
   deactivate UI
 end
 

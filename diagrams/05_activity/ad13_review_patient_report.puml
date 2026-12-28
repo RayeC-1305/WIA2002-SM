@@ -21,6 +21,11 @@ else ([Yes])
   :Retrieve Weekly Cognitive Report;
   |Clinician|
   :Review Trend Summary & Report Details;
+  if (Record Screening Outcome? [FR-13]) then ([Yes])
+    |INGAT System|
+    :Internal: recordScreeningOutcome()\n(:ScreeningAppointment -> Completed);
+  else ([No])
+  endif
   stop
 endif
 @enduml

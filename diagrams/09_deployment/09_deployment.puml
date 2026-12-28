@@ -30,6 +30,7 @@ node "Cloud Application Server" as CloudNode #FEFCE8 {
   component "CareCoordinatorAgent" as CoordAgent <<component>>
   component "SafeReturnAgent" as SafeAgent <<component>>
   component "SafetyGateway" as Gate <<component>>
+  component "Keycloak IdP\n(OAuth 2.1 / OIDC / MFA)" as IdP <<component>>
   component "MCPClient" as MCPClient <<component>>
   component "ClinicBookingMCP" as ClinicMCP <<component>>
   component "CognitiveHealthRecordsMCP" as CogMCP <<component>>
@@ -55,9 +56,11 @@ ClinicMCP -[hidden]right- CogMCP
 CogMCP -[hidden]right- IoTMCP
 
 ' Internal Cloud wiring (tiered fan, zero crossing arrows!)
+Gate -[hidden]right- IdP
 CompAgent -- Gate
 CoordAgent -- Gate
 SafeAgent -- Gate
+Gate -- IdP
 Gate -- MCPClient
 MCPClient -- ClinicMCP : <<MCP / JSON-RPC>>
 MCPClient -- CogMCP : <<MCP / JSON-RPC>>

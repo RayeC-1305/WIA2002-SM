@@ -14,11 +14,20 @@ start
 |INGAT System|
 :Verify User Credentials;
 if (Credentials Valid?) then ([Yes])
-  :Load Assigned Role & Permissions;
-  :Transition Account to Authenticated;
+  :Trigger MFA Challenge\n(OAuth 2.0 / OIDC / MyDigital ID via Keycloak);
   |User|
-  :View Role Dashboard;
-  stop
+  :Complete MFA Verification;
+  |INGAT System|
+  if (MFA Verified?) then ([Yes])
+    :Load Assigned Role & Permissions;
+    :Transition Account to Authenticated;
+    |User|
+    :View Role Dashboard;
+    stop
+  else ([No])
+    :Display MFA Error Message;
+    stop
+  endif
 else ([No])
   :Increment Failed Attempt Count;
   if (Max Attempts Exceeded?) then ([Yes])

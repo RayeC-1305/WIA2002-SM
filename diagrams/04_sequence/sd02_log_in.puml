@@ -28,12 +28,25 @@ activate Acc
 
 alt Valid credentials
   Acc --> Ctrl : credentialsValid
-  Ctrl -> Ctrl : loadUserRole()
+  Ctrl -> UI : promptMfaChallenge()
+  note right of Ctrl : OAuth 2.0 / OIDC / MyDigital ID MFA\nvia Keycloak Identity Provider (FR-02)
+  UI --> User : requestMfaVerification
+  User -> UI : submitMfaResponse()
+  UI -> Ctrl : verifyMfaChallenge()
   activate Ctrl #DBEAFE
   deactivate Ctrl
-  hnote over Acc : Authenticated
-  Ctrl --> UI : authSuccess
-  UI --> User : showDashboard()
+  alt MFA verified
+    Ctrl -> Ctrl : loadUserRole()
+    activate Ctrl #DBEAFE
+    deactivate Ctrl
+    hnote over Acc : Authenticated
+    Ctrl --> UI : authSuccess
+    UI --> User : showDashboard()
+  else MFA failed
+    hnote over Acc : LoggedOut
+    Ctrl --> UI : mfaFailed
+    UI --> User : showLoginError()
+  end
 else Invalid credentials
   Acc --> Ctrl : credentialsInvalid
   Ctrl -> Ctrl : incrementFailedAttempts()

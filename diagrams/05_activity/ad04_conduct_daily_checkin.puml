@@ -11,11 +11,11 @@ start
 :Respond Verbally to Greeting (Listening);
 
 |CompanionAgent & SafetyGateway|
-:Save Transcript & Screen Risk Phrases (Processing);
+:Save Transcript, Extract Speech Biomarkers\n(pause ratio, F0 variance, lexical latency;\nraw audio deleted <= 24h) & Screen Risk Phrases;
 if (Risk Phrase Detected?) then ([Yes])
   :Halt Session (CrisisHalted);
   fork
-    :Alert Family Caregiver\n(RiskPhraseDetected);
+    :Publish RiskPhraseDetected\nto CareCoordinatorAgent (Family Alert);
   fork again
     :Display Emergency Hotlines;
   end fork
@@ -47,5 +47,6 @@ endif
 :Persist Cognitive Assessment (Recorded);
 |CompanionAgent & SafetyGateway|
 :Complete Companion Session ONCE (Completed);
+:Publish AssessmentReady -> CareCoordinatorAgent\n(Table 5.3 Redis Streams Event Bus);
 stop
 @enduml

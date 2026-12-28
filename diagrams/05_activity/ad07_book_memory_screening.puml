@@ -35,7 +35,18 @@ repeat
 repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
 
 :Return Booking Confirmation (Booked);
+if (Share Trend Report With Clinic?) then ([Yes — Explicit Consent + UC15])
+  :Consume Single-Use Token & Pass SafetyGateway\n-> share_report_with_clinic [High]\n(CognitiveHealthRecordsMCP);
+else ([No — Report Stays Local])
+endif
+if (Reschedule or Cancel Existing?) then ([Yes — UC15])
+  :Pass SafetyGateway (Single-Use Token)\n-> reschedule_appointment / cancel_appointment [High];
+  |ClinicBookingMCP / Clinic|
+  :Update or Cancel Appointment;
+  |CareCoordinatorAgent & SafetyGateway|
+else ([No])
+endif
 |Caregiver|
-:View Confirmed Appointment;
+:View Confirmed / Updated Appointment;
 stop
 @enduml

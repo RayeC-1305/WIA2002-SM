@@ -74,6 +74,22 @@ hnote over Gate : Audited
 Gate --> Agent : geofencePolygon
 deactivate Gate
 
+Agent -> Gate : verifySafetyPolicy(get_routine_model, Low)
+activate Gate
+hnote over Gate : Evaluating
+Gate -> MCP : callTool(HomeIoTSafetyMCP, get_routine_model, args)
+activate MCP
+MCP -> Server : executeTool()
+activate Server
+note over Server : Digital Twin routine model:\n4-week sleep, wake, meal & prayer profile\n(also reads iot://households/{id}/devices [RO])
+Server --> MCP : routineModel
+deactivate Server
+MCP --> Gate : routineModel
+deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : routineModel
+deactivate Gate
+
 Agent -> Agent : evaluateResult()
 activate Agent #DBEAFE
 deactivate Agent

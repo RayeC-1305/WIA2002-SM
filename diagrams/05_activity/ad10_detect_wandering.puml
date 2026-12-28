@@ -14,9 +14,9 @@ start
 :Receive Sensor Signal (T+0s door-open -> Verifying);
 repeat
   :Plan Next Step;
-  :Pass SafetyGateway (7-check pipeline)\n(get_device_events [Low], get_current_location [Low-Inc],\niot://recipients/{id}/geofence [RO]);
+  :Pass SafetyGateway (7-check pipeline)\n(get_device_events [Low], get_current_location [Low-Inc],\nget_routine_model [Low — Digital Twin],\niot://recipients/{id}/geofence [RO]);
   |HomeIoTSafetyMCP|
-  :Return Signed Telemetry, Location & Geofence;
+  :Return Signed Telemetry, Location,\nDigital Twin Routine & Geofence;
   |SafeReturnAgent & SafetyGateway|
   :Evaluate Tool Result (Anomaly <= 90s from door-open);
 repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])

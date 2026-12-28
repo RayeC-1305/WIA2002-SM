@@ -50,6 +50,17 @@ deactivate Rep
 Agent -> UI : displayPatientReports()
 deactivate Agent
 UI --> CL : displayReportDetails()
+
+opt Clinician records formal screening outcome (FR-13)
+  CL -> UI : submitScreeningOutcome()
+  UI -> Agent : recordScreeningOutcome()
+  activate Agent
+  note right of Agent : Internal operation (no SPD MCP tool):\n:ScreeningAppointment -> Completed
+  Agent --> UI : outcomeRecorded
+  deactivate Agent
+  UI --> CL : showConfirmation()
+end
+
 deactivate UI
 deactivate CL
 @enduml

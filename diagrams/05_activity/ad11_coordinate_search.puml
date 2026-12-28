@@ -27,6 +27,7 @@ end fork
 |SafeReturnAgent & SafetyGateway|
 if (Person Confirmed Safe\n(Returned Inside)?) then ([Yes])
   :SafetyGateway Check -> close_incident (Closed);
+  :Publish IncidentClosed -> CareCoordinatorAgent (Table 5.3);
   stop
 else ([No — Escalate])
 endif
@@ -72,6 +73,7 @@ endif
 if (Person Confirmed Found Safe?) then ([Yes])
   :Revoke Volunteer Location Access;
   :SafetyGateway Check -> close_incident (Closed);
+  :Publish IncidentClosed -> CareCoordinatorAgent (Table 5.3);
   stop
 else ([No — Unsuccessful Search])
   :Show 999 Guidance\n(Never contacts police automatically);

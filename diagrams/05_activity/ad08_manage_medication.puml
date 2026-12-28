@@ -11,7 +11,7 @@ start
 :Enter Medication Name, Dosage & Schedule;
 
 |INGAT System|
-:Save Medication Plan;
+:Pass SafetyGateway -> get_medication_plan [Low]\n(records://recipients/{id}/medication-plan);
 :Display Scheduled Reminder at Due Time;
 
 |Care Recipient|
@@ -19,12 +19,12 @@ start
 if (Dose Taken?) then ([Yes])
   :Confirm Dose Taken;
   |INGAT System|
-  :Record Dose as Taken;
+  :Pass SafetyGateway -> log_medication_event [Medium]\n(status = taken);
 else ([No])
   |Caregiver|
   :Mark Dose Missed / Skipped;
   |INGAT System|
-  :Record Dose as Missed;
+  :Pass SafetyGateway -> log_medication_event [Medium]\n(status = missed / skipped);
 endif
 :Update Adherence Rate;
 :Display Confirmation;

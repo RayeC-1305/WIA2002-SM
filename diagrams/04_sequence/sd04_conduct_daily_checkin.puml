@@ -40,6 +40,11 @@ activate Sess
 Sess --> Agent : transcriptSaved
 deactivate Sess
 
+Agent -> Agent : extractSpeechBiomarkers()
+activate Agent #DBEAFE
+deactivate Agent
+note right of Agent : faster-whisper + Parselmouth/librosa:\npause duration, speech-to-pause ratio,\nF0 variance, word-finding latency;\nraw audio deleted <= 24h (PDPA 2024)
+
 Agent -> Agent : planNextAction()
 activate Agent #DBEAFE
 deactivate Agent
@@ -51,8 +56,8 @@ break Risk phrase detected (safety halt)
   Agent -> Sess : haltForCrisis()
   hnote over Sess : CrisisHalted
   par Alert family & show emergency hotlines
-    Agent ->> Agent : notifyFamilyEmergency(RiskPhraseDetected)
-    note right of Agent : Publishes RiskPhraseDetected event\nto alert family caregiver immediately
+    Agent ->> Agent : publish(RiskPhraseDetected)\n-> CareCoordinatorAgent
+    note right of Agent : Table 5.3 event bus message:\nRiskPhraseDetected triggers\nimmediate family alert
   else
     Agent -> UI : displayEmergencyHotlines()
     UI --> CR : emergencyHotlines
@@ -116,5 +121,7 @@ hnote over Sess : Completed
 note right of Sess : Session completed ONCE\n(after record_assessment)
 Sess --> Agent : sessionClosed
 deactivate Sess
+Agent ->> Agent : publish(AssessmentReady)\n-> CareCoordinatorAgent
+note right of Agent : Table 5.3 event bus message:\nprompts rolling baseline re-evaluation
 deactivate Agent
 @enduml

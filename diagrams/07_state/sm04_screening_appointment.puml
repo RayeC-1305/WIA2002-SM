@@ -14,8 +14,9 @@ Drafted --> AwaitingApproval : displayApprovalCard()
 AwaitingApproval --> Booked : bookSlot() [approved <= 24h]
 AwaitingApproval --> Expired : markExpired() [declined or > 24h]
 
-Booked --> Cancelled : cancelAppointment()
-Booked --> Completed : reviewScreeningOutcome()
+Booked --> Booked : reschedule_appointment() [approved via UC15]
+Booked --> Cancelled : cancel_appointment() [approved via UC15]
+Booked --> Completed : recordScreeningOutcome() [internal, FR-13]
 
 Expired --> [*]
 Cancelled --> [*]

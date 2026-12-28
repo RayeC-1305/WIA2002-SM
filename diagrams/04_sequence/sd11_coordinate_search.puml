@@ -81,6 +81,8 @@ alt Person confirmed safe (returned inside)
   Gate --> Agent : incidentClosed
   deactivate Gate
   hnote over Agent : Closed
+  Agent ->> Agent : publish(IncidentClosed)\n-> CareCoordinatorAgent
+  note right of Agent : Table 5.3 event bus message:\nlogs incident & reviews care plan
 else Continues outside safe zone
   alt Caregiver handles incident directly
     activate CG
@@ -103,6 +105,7 @@ else Continues outside safe zone
       Gate --> Agent : incidentClosed
       deactivate Gate
       hnote over Agent : Closed
+      Agent ->> Agent : publish(IncidentClosed)\n-> CareCoordinatorAgent
     end
   else Caregiver requests volunteer escalation
     ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<extend>>)
@@ -145,6 +148,7 @@ else Continues outside safe zone
         Gate --> Agent : incidentClosed
         deactivate Gate
         hnote over Agent : Closed
+        Agent ->> Agent : publish(IncidentClosed)\n-> CareCoordinatorAgent
       else Unsuccessful search (still unlocated)
         hnote over Agent : Tier4_PoliceEscalation
         Agent -> UI : display999Guidance()
@@ -219,6 +223,7 @@ else Continues outside safe zone
         Gate --> Agent : incidentClosed
         deactivate Gate
         hnote over Agent : Closed
+        Agent ->> Agent : publish(IncidentClosed)\n-> CareCoordinatorAgent
       else Unsuccessful search (still unlocated)
         hnote over Agent : Tier4_PoliceEscalation
         Agent -> UI : display999Guidance()
