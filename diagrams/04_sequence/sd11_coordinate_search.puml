@@ -107,9 +107,10 @@ else Continues outside safe zone
       Agent ->> Agent : publish(IncidentClosed)
     else Not confirmed safe after acknowledgement
       note over Agent : Incident remains OPEN;\ndo NOT auto-dispatch after ack
-      loop Until confirmed safe or caregiver escalates
+      loop While not confirmed safe and no UC15 approval
         Agent -> Gate : verifySafetyPolicy(notify_caregiver, Medium)
         activate Gate
+        hnote over Gate : Evaluating
         Gate -> MCP : callTool(HomeIoTSafetyMCP, notify_caregiver, args)
         activate MCP
         MCP -> Server : executeTool()
@@ -118,10 +119,42 @@ else Continues outside safe zone
         deactivate Server
         MCP --> Gate : repromptDelivered
         deactivate MCP
+        hnote over Gate : Audited
         Gate --> Agent : repromptDelivered
         deactivate Gate
         Agent -> UI : repromptCaregiverAndOfferEscalation()
         UI --> CG : offerUC15VolunteerAnd999Guidance
+        alt Exit: Caregiver confirms person safe
+          Agent -> Gate : verifySafetyPolicy(close_incident, Medium)
+          activate Gate
+          hnote over Gate : Evaluating
+          Gate -> MCP : callTool(HomeIoTSafetyMCP, close_incident, args)
+          activate MCP
+          MCP -> Server : executeTool()
+          activate Server
+          note over Server : :WanderingIncident.markResolved() -> closeIncident()
+          Server --> MCP : incidentClosed
+          deactivate Server
+          MCP --> Gate : incidentClosed
+          deactivate MCP
+          hnote over Gate : Audited
+          Gate --> Agent : incidentClosed
+          deactivate Gate
+          hnote over Agent : Closed
+          Agent ->> Agent : publish(IncidentClosed)
+          note right of Agent : Table 5.3 -> CareCoordinatorAgent
+        else Caregiver requests UC15 volunteer search
+          ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<extend>>)
+          alt Exit: Approved (signedToken issued)
+            ref over CG, Server : sd11a: Volunteer Search (Tier 3)
+          else Declined (stay in loop)
+            note over Agent : Incident remains OPEN;\ncontinue re-prompting & 999 guidance
+            Agent -> UI : display999Guidance()
+            UI --> CG : keepAlertingAnd999
+          end
+        else Still missing / no response (stay in loop)
+          note over Agent : Incident remains OPEN;\nrepeat re-prompt
+        end
       end
     end
   else Caregiver requests volunteer escalation

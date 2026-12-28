@@ -48,37 +48,52 @@ partition "2. Concurrent Care & Continuous Wandering Monitoring" {
     else ([No])
     endif
   fork again
-    :<<ref>> **sd10: UC10 Detect Wandering**\n(Digital Twin, <= 90s; offline SMS failsafe);
+    :<<ref>> **sd10: UC10 Detect Wandering**\n(Digital Twin, <= 90s;\noffline: local rules -> alarm+SMS only if wandering,\nelse log & monitor);
     if (Confirmed?) then ([No])
-      :Return to Monitoring;
+      :Log Normal Event & Return to Monitoring;
     else ([Yes — <<extend>>])
       :<<ref>> **sd11: UC11 Coordinate Search**\n(parallel play_audio + notify_caregiver <= 120s);
       if (Confirmed Safe?) then ([Yes])
-        :close_incident() [IncidentClosed];
+        :close_incident() [IncidentClosed]\n(SafeReturnAgent via SafetyGateway);
       else ([No — Still Missing])
         repeat
           if (Caregiver Action?) then ([Handles Directly])
+            :Acknowledge Incident;
             if (Confirmed Safe?) then ([Yes])
-              :close_incident() [IncidentClosed];
-              stop
+              :Record Outcome: Confirmed Safe;
             else ([No — Still Missing])
               :Keep OPEN (NO auto-dispatch after ack)\nRe-prompt, Offer UC15 & 999 Guidance;
             endif
           elseif (Requests Escalation?) then ([Yes — UC15])
             :<<ref>> **sd15: UC15 Confirm**\n(token issued on approval);
             if (Approved?) then ([Yes])
-              :<<ref>> **sd11a: Volunteer Search**\n(max 1x alert_volunteers + **sd12**);\nif unlocated -> **sd11b: Police Escalation**\n(interactive UC15 + 999; stays OPEN);
+              :Record Outcome: Volunteer Authorised\n(Token Issued);
             else ([No — Declined])
               :Keep OPEN, Alert & Show 999;
             endif
           else ([No response <= 300s])
             if (Pre-Consent OK?) then ([Yes])
-              :<<ref>> **sd11a: Volunteer Search**\n(pre-consent for alert_volunteers only)\n+ **sd12** / **sd11b** if unlocated;
+              :Record Outcome: Volunteer Authorised\n(Pre-Consent Only);
             else ([No — Missing])
               :Keep OPEN, Alert & Show 999;
             endif
           endif
-        repeat while (Still Missing?) is ([Yes]) not ([Confirmed Safe])
+        repeat while (Exit Loop?) is ([No — Still Missing, Keep Alerting]) not ([Yes — Safe or Authorised])
+
+        if (Loop Exit Outcome?) then ([Confirmed Safe])
+          :close_incident() [IncidentClosed]\n(SafeReturnAgent via SafetyGateway);
+        else ([Volunteer Search Authorised])
+          :<<ref>> **sd11a: Volunteer Search**\n(alert_volunteers **MAX 1x / incident**\n+ **sd12** reports found / not found only);
+          if (UC12 Search Outcome?) then ([Found Safe])
+            :SafeReturnAgent: Revoke Access &\nSafetyGateway -> close_incident() [IncidentClosed];
+          else ([Not Found])
+            :<<ref>> **sd11b: Police Escalation**\n(interactive UC15 + 999; never auto-contacts);
+            repeat
+              :Keep OPEN & Continue Alerting Family\n(Awaiting Safe Confirmation);
+            repeat while (Confirmed Safe?) is ([No — Still Missing]) not ([Yes])
+            :SafeReturnAgent: Revoke Access &\nSafetyGateway -> close_incident() [IncidentClosed];
+          endif
+        endif
       endif
     endif
   end fork

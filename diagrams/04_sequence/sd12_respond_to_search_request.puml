@@ -34,15 +34,19 @@ else Volunteer accepts search
   deactivate Inc
   UI --> VV : showLocationMap()
 
-  VV -> UI : confirmPersonFound()
-  UI -> Agent : handleVolunteerResponse()
-  Agent -> Inc : markResolved()
-  activate Inc
-  hnote over Inc : Resolved
-  Inc --> Agent : locationAccessRevoked
-  deactivate Inc
-  Agent --> UI : searchResolved
-  UI --> VV : showConfirmation()
+  alt Person confirmed found safe
+    VV -> UI : confirmPersonFound()
+    UI -> Agent : handleVolunteerResponse()
+    note right of Agent : UC12 only reports the result.\nOnly SafeReturnAgent closes, via\nSafetyGateway -> close_incident (sd11a).
+    Agent --> UI : foundReportRecorded
+    UI --> VV : showConfirmation()
+  else Person not found (unsuccessful search)
+    VV -> UI : reportPersonNotFound()
+    UI -> Agent : handleVolunteerResponse()
+    note right of Agent : Incident remains OPEN (Tier3_VolunteerSearch);\nSafeReturnAgent escalates to sd11b\n(Police Escalation — Tier 4)
+    Agent --> UI : notFoundReportRecorded
+    UI --> VV : showConfirmation()
+  end
 end
 
 deactivate Agent

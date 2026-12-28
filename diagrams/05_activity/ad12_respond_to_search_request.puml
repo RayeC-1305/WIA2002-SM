@@ -21,10 +21,21 @@ else ([Yes])
   :Assign Volunteer to Incident;
   :Display Temporary Location Map;
   |Vetted Volunteer|
-  :Search Area & Confirm Person Found;
-  |INGAT System|
-  :Mark Incident Resolved (Resolved);
-  :Revoke Temporary Location Access;
-  stop
+  :Search Area;
+  if (Person Found Safe?) then ([Yes — Found Safe])
+    |Vetted Volunteer|
+    :Submit "Person Found Safe" Report;
+    |INGAT System|
+    :Record Found Report & Forward to SafeReturnAgent (sd11a)\n[UC12 only reports; SafeReturnAgent closes via\nSafetyGateway -> close_incident];
+    :Show Confirmation to Volunteer;
+    stop
+  else ([No — Not Found])
+    |Vetted Volunteer|
+    :Submit "Person Not Found" Report;
+    |INGAT System|
+    :Record Not-Found Report & Keep Incident OPEN\n[Forward to SafeReturnAgent -> sd11b Police Escalation];
+    :Show Confirmation to Volunteer;
+    stop
+  endif
 endif
 @enduml

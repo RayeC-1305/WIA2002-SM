@@ -39,9 +39,7 @@ repeat
       :Acknowledge Incident;
       |SafeReturnAgent & SafetyGateway|
       if (Person Confirmed Safe?) then ([Yes])
-        :SafetyGateway Check -> close_incident (Closed);
-        :Publish IncidentClosed -> CareCoordinatorAgent (Table 5.3);
-        stop
+        :Mark Outcome: Confirmed Safe;
       else ([No — Still Missing])
         :Keep Incident OPEN (NO auto-dispatch after ack)\nRe-prompt Caregiver, Offer UC15 & Show 999 Guidance;
       endif
@@ -50,8 +48,8 @@ repeat
       |SafeReturnAgent & SafetyGateway|
       if (Approved & Token Issued?) then ([No — Declined])
         :Keep Incident OPEN, Continue Family Alerts\n& Show 999 Guidance;
-      else ([Yes — Consume Token at Execution])
-        break
+      else ([Yes — Token Issued])
+        :Mark Outcome: Volunteer Search Authorised\n(Token consumed at tool execution);
       endif
     endif
   else ([No response by 300s from door-open])
@@ -59,44 +57,50 @@ repeat
     :Verify Pre-Authorised Consent\n(Replaces token ONLY for alert_volunteers);
     if (Pre-Consent Granted?) then ([No — Missing Consent])
       :Keep Incident OPEN, Continue Priority Family Alerts\n& Show 999 Guidance;
-    else ([Yes])
-      break
+    else ([Yes — Pre-Consented])
+      :Mark Outcome: Volunteer Search Authorised\n(Pre-Consent for alert_volunteers only);
     endif
   endif
-repeat while (Person Still Missing?) is ([Yes — Continue Alerting]) not ([Confirmed Safe])
+repeat while (Exit Loop?) is ([No — Still Missing, Keep Alerting]) not ([Yes — Safe or Authorised])
 
 |SafeReturnAgent & SafetyGateway|
-:Pass SafetyGateway (max 1 broadcast/incident)\n& Invoke alert_volunteers (NO retry loop);
-|HomeIoTSafetyMCP|
-:Broadcast Alert <= 300s (Tier3_VolunteerSearch);
-|Caregiver / Volunteer|
-:Respond to Search Request (UC12);
-|SafeReturnAgent & SafetyGateway|
-if (Person Confirmed Found Safe?) then ([Yes])
-  :Revoke Volunteer Location Access;
+if (Loop Exit Outcome?) then ([Confirmed Safe])
   :SafetyGateway Check -> close_incident (Closed);
   :Publish IncidentClosed -> CareCoordinatorAgent (Table 5.3);
   stop
-else ([No — Unsuccessful Search])
-  :Show 999 Guidance\n(Never contacts police automatically);
+else ([Volunteer Search Authorised])
+  :Pass SafetyGateway (consume token or verify pre-consent;\nmax 1 broadcast/incident) & Invoke alert_volunteers (NO retry);
+  |HomeIoTSafetyMCP|
+  :Broadcast Alert <= 300s (Tier3_VolunteerSearch);
   |Caregiver / Volunteer|
-  :Interactive Family Confirmation (UC15)\nfor create_police_report_pack;
+  :Respond to Search Request (UC12 — reports result only);
   |SafeReturnAgent & SafetyGateway|
-  if (Family Approved Police Pack?) then ([Yes — Consume Token])
-    :Pass SafetyGateway -> create_police_report_pack;
-    |HomeIoTSafetyMCP|
-    :Generate Missing Person PDF Dossier;
+  if (UC12 Search Outcome?) then ([Not Found — Unsuccessful Search])
+    :Show 999 Guidance\n(Never contacts police automatically);
+    |Caregiver / Volunteer|
+    :Interactive Family Confirmation (UC15)\nfor create_police_report_pack;
     |SafeReturnAgent & SafetyGateway|
-    :Deliver Dossier & Show 999 Guidance;
-  else ([No — Declined])
-    :Keep Showing 999 Guidance;
+    if (Family Approved Police Pack?) then ([Yes — Consume Token])
+      :Pass SafetyGateway -> create_police_report_pack;
+      |HomeIoTSafetyMCP|
+      :Generate Missing Person PDF Dossier;
+      |SafeReturnAgent & SafetyGateway|
+      :Deliver Dossier & Show 999 Guidance;
+    else ([No — Declined])
+      :Keep Showing 999 Guidance;
+    endif
+    repeat
+      :Keep Incident OPEN & Continue Alerting Family\n(Awaiting Safe Confirmation);
+    repeat while (Person Confirmed Safe?) is ([No — Still Missing]) not ([Yes])
+    :Revoke Volunteer Location Access;
+    :SafetyGateway Check -> close_incident (Closed);
+    :Publish IncidentClosed -> CareCoordinatorAgent (Table 5.3);
+    stop
+  else ([Found Safe])
+    :Revoke Volunteer Location Access;
+    :SafetyGateway Check -> close_incident (Closed);
+    :Publish IncidentClosed -> CareCoordinatorAgent (Table 5.3);
+    stop
   endif
-  repeat
-    :Keep Incident OPEN & Continue Alerting Family\n(Awaiting Safe Confirmation);
-  repeat while (Person Confirmed Safe?) is ([No — Still Missing]) not ([Yes])
-  :Revoke Volunteer Location Access;
-  :SafetyGateway Check -> close_incident (Closed);
-  :Publish IncidentClosed -> CareCoordinatorAgent (Table 5.3);
-  stop
 endif
 @enduml

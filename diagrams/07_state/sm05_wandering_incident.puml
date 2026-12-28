@@ -9,31 +9,41 @@ skinparam state {
 }
 
 [*] --> Monitoring : systemReady()
-Monitoring --> Verifying : receiveSensorSignal()
-Verifying --> Monitoring : logNormalEvent() [false alarm]
-Verifying --> Confirmed : openIncident() [<= 90s from door-open]
+Monitoring --> Verifying : receiveSensorSignal()\n[online / offline local rules]
+Verifying --> Monitoring : logNormalEvent()\n[normal routine / offline no wandering]
+Verifying --> Confirmed : openIncident()\n[<= 90s online; local alarm+SMS queued offline]
+
+note right of Verifying
+  Offline (NFR-03): HomeEdgeHub applies
+  local wandering rules first. Alarm & SMS
+  ONLY if wandering detected; otherwise
+  logNormalEvent() and keep Monitoring.
+end note
 
 state Escalating {
   state "Tier1_VoicePrompt &\nTier2_CaregiverAlert (parallel)" as T12
   [*] --> T12
-  T12 --> T12 : repromptCaregiver() [acked, not safe;\noffer UC15 & 999, NO auto-dispatch]
-  T12 --> Tier3_VolunteerSearch : alert_volunteers() [<= 300s, token or pre-consent, max 1x]
-  Tier3_VolunteerSearch --> Tier4_PoliceEscalation : create_police_report_pack() [interactive UC15 + 999 guidance]
+  T12 --> T12 : notify_caregiver() / repromptCaregiver()\n[acked, not safe; offer UC15 & 999,\nNO auto-dispatch]
+  T12 --> Tier3_VolunteerSearch : alert_volunteers()\n[UC15 token or <= 300s pre-consent;\nMAX 1x / incident]
+  Tier3_VolunteerSearch --> Tier3_VolunteerSearch : handleVolunteerResponse()\n[declined / searching; NO retry]
+  Tier3_VolunteerSearch --> Tier4_PoliceEscalation : display999Guidance()\n[UC12 not found / unsuccessful;\noptional interactive UC15 create_police_report_pack]
   Tier4_PoliceEscalation --> Tier4_PoliceEscalation : continueAlerting() [still missing]
 }
 
 Confirmed --> T12 : play_audio() / notify_caregiver() [<= 120s]
-T12 --> Resolved : markResolved() [confirmed safe]
-Tier3_VolunteerSearch --> Resolved : markResolved() [volunteer confirmed found]
-Tier4_PoliceEscalation --> Resolved : markResolved() [confirmed safe]
+T12 --> Resolved : markResolved()\n[confirmed safe — SafeReturnAgent]
+Tier3_VolunteerSearch --> Resolved : markResolved()\n[after UC12 found report;\nSafeReturnAgent only]
+Tier4_PoliceEscalation --> Resolved : markResolved()\n[confirmed safe — SafeReturnAgent]
 
-note right of Tier4_PoliceEscalation
+note bottom of Escalating
+  UC12 only reports found / not found.
+  Only SafeReturnAgent resolves & closes
+  (via SafetyGateway -> close_incident).
+  alert_volunteers: MAX 1x / incident.
   Never contacts police automatically.
-  No path closes/terminates while
-  person is still missing; incident
-  remains OPEN & keeps alerting.
+  No path closes while still missing.
 end note
 
-Resolved --> Closed : close_incident() [only when safe]
+Resolved --> Closed : close_incident()\n[SafeReturnAgent via SafetyGateway;\nrevoke access, only when safe]
 Closed --> [*]
 @enduml

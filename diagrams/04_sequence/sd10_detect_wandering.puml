@@ -27,13 +27,22 @@ activate Ifc
 alt Cloud / LLM unreachable (Offline Failsafe — SPD Tier 2, NFR-03)
   Ifc -> Hub : executeOfflineRules()
   activate Hub
-  Hub -> Hub : soundLocalAlarm()
-  activate Hub #DBEAFE
-  deactivate Hub
-  Hub -> Hub : sendEmergencySms()
-  activate Hub #DBEAFE
-  deactivate Hub
-  note right of Hub : Direct SMS via cellular backup modem\n(Quectel EC25 4G/LTE); 99.9% availability
+  note right of Hub : Evaluates local door / motion / geofence\n& cached routine wandering rules first
+  alt Local wandering detected
+    Hub -> Hub : soundLocalAlarm()
+    activate Hub #DBEAFE
+    deactivate Hub
+    Hub -> Hub : sendEmergencySms()
+    activate Hub #DBEAFE
+    deactivate Hub
+    note right of Hub : Direct SMS via cellular backup modem\n(Quectel EC25 4G/LTE); 99.9% availability\n(queues alert for sync when cloud returns)
+  else No wandering detected (normal local event)
+    hnote over Inc : Monitoring
+    Hub -> Hub : logNormalEvent()
+    activate Hub #DBEAFE
+    deactivate Hub
+    note right of Hub : Logs locally & continues monitoring;\nno alarm or SMS triggered
+  end
   deactivate Hub
   deactivate Ifc
 else Cloud & LLM online

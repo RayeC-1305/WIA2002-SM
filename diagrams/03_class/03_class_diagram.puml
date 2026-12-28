@@ -107,6 +107,7 @@ package "Boundary Classes (4)" as PKG_B {
     + openIncidentLocation(): void
     + showLocationMap(): void
     + confirmPersonFound(): void
+    + reportPersonNotFound(): void
     + promptMfaChallenge(): void
     + submitMfaResponse(): void
     + requestRescheduleOrCancel(): void
@@ -425,6 +426,7 @@ package "Domain Entity Classes (13)" as PKG_E {
     + executeOfflineRules(): void
     + soundLocalAlarm(): void
     + sendEmergencySms(): void
+    + logNormalEvent(): void
   }
 }
 
