@@ -54,38 +54,43 @@ partition "2. Concurrent Care & Continuous Wandering Monitoring" {
       if (Person Confirmed Safe?) then ([Yes])
         :close_incident() [IncidentClosed -> CareCoordinatorAgent];
       else ([No — Escalate])
-        if (Caregiver Responds?\n[<= 300s from door-open]) then ([Handles Directly])
-          :Caregiver Acknowledges Incident;
-          if (Confirmed Safe?) then ([Yes])
-            :close_incident() [IncidentClosed -> CareCoordinatorAgent];
-          else ([No — Still Searching])
-            :Keep Incident OPEN & Keep Alerting;
-          endif
-        elseif (Caregiver Responds?\n[Requests Escalation]) then ([Yes — UC15])
-          :<<ref>>\n**sd15: UC15 Confirm High-Risk Action**\n(<<extend>>, token issued on approval);
-          if (Approved?) then ([Yes])
-            :alert_volunteers() (max 1x)\n<<ref>> **sd12: UC12 Respond to Search Request**;
-            if (Person Found Safe?) then ([Yes])
-              :Revoke Access, close_incident()\n[IncidentClosed -> CareCoordinatorAgent];
-            else ([No — Unsuccessful Search])
-              :Show 999 Guidance + Interactive UC15\nfor create_police_report_pack (Never Auto-Contact);\nKeep Incident OPEN & Keep Alerting;
+        repeat
+          if (Caregiver Responds?\n[<= 300s from door-open]) then ([Handles Directly])
+            :Caregiver Acknowledges Incident;
+            if (Confirmed Safe?) then ([Yes])
+              :close_incident() [IncidentClosed -> CareCoordinatorAgent];
+              stop
+            else ([No — Still Missing])
+              :Keep OPEN (NO auto-dispatch after ack);\nRe-prompt Caregiver, Offer UC15 & Show 999 Guidance;
             endif
-          else ([No — Declined])
-            :Keep Incident OPEN & Keep Alerting;
-          endif
-        else ([No response by 300s from door-open])
-          :Check Pre-Consent (SafetyGateway)\n(Replaces token ONLY for alert_volunteers);
-          if (Pre-Consent Granted?) then ([Yes])
-            :alert_volunteers() (<= 300s, max 1x)\n<<ref>> **sd12: UC12 Respond to Search Request**;
-            if (Person Found Safe?) then ([Yes])
-              :Revoke Access, close_incident()\n[IncidentClosed -> CareCoordinatorAgent];
-            else ([No — Unsuccessful Search])
-              :Show 999 Guidance + Interactive UC15\nfor create_police_report_pack (Never Auto-Contact);\nKeep Incident OPEN & Keep Alerting;
+          elseif (Caregiver Responds?\n[Requests Escalation]) then ([Yes — UC15])
+            :<<ref>>\n**sd15: UC15 Confirm High-Risk Action**\n(<<extend>>, token issued on approval);
+            if (Approved?) then ([Yes])
+              :alert_volunteers() (max 1x)\n<<ref>> **sd12: UC12 Respond to Search Request**;
+              if (Person Found Safe?) then ([Yes])
+                :Revoke Access, close_incident()\n[IncidentClosed -> CareCoordinatorAgent];
+                stop
+              else ([No — Unsuccessful Search])
+                :Show 999 Guidance + Interactive UC15\nfor create_police_report_pack (Never Auto-Contact);\nKeep Incident OPEN & Keep Alerting Until Safe;
+              endif
+            else ([No — Declined])
+              :Keep Incident OPEN, Continue Alerting & Show 999;
             endif
-          else ([No — Missing Consent])
-            :Keep Incident OPEN, Keep Alerting\n& Show 999 Guidance;
+          else ([No response by 300s from door-open])
+            :Check Pre-Consent (SafetyGateway)\n(Replaces token ONLY for alert_volunteers);
+            if (Pre-Consent Granted?) then ([Yes])
+              :alert_volunteers() (<= 300s, max 1x)\n<<ref>> **sd12: UC12 Respond to Search Request**;
+              if (Person Found Safe?) then ([Yes])
+                :Revoke Access, close_incident()\n[IncidentClosed -> CareCoordinatorAgent];
+                stop
+              else ([No — Unsuccessful Search])
+                :Show 999 Guidance + Interactive UC15\nfor create_police_report_pack (Never Auto-Contact);\nKeep Incident OPEN & Keep Alerting Until Safe;
+              endif
+            else ([No — Missing Consent])
+              :Keep Incident OPEN, Keep Alerting & Show 999;
+            endif
           endif
-        endif
+        repeat while (Person Still Missing?) is ([Yes — Loop]) not ([Confirmed Safe])
       endif
     endif
   end fork

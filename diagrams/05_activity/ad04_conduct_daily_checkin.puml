@@ -6,31 +6,30 @@ skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
 
-|Care Recipient|
+|CompanionAgent & SafetyGateway|
 start
-:Respond Verbally to Greeting (Listening);
+:Plan Check-in & Pass SafetyGateway\n(7-check pipeline: start_session [Medium]);
+|CognitiveHealthRecordsMCP|
+:Execute start_session & Return Prompts;
+|CompanionAgent & SafetyGateway|
+:Play Greeting in Preferred Language (Listening);
+
+|Care Recipient|
+:Respond Verbally to Greeting;
 
 |CompanionAgent & SafetyGateway|
 :Save Transcript, Extract Speech Biomarkers\n(pause ratio, F0 variance, lexical latency;\nraw audio deleted <= 24h) & Screen Risk Phrases;
 if (Risk Phrase Detected?) then ([Yes])
   :Halt Session (CrisisHalted);
   fork
-    :Publish RiskPhraseDetected\nto CareCoordinatorAgent (Family Alert);
+    :Publish RiskPhraseDetected -> CareCoordinatorAgent;
+    :CareCoordinatorAgent -> SafetyGateway -> MCPClient\n-> HomeIoTSafetyMCP.notify_caregiver [Med];
   fork again
     :Display Emergency Hotlines;
   end fork
   stop
 else ([No])
 endif
-
-repeat
-  :Plan Next Step;
-  :Select Tool & Pass SafetyGateway\n(7-check pipeline: start_session [Medium]);
-  |CognitiveHealthRecordsMCP|
-  :Execute start_session & Return Prompts;
-  |CompanionAgent & SafetyGateway|
-  :Evaluate Tool Result;
-repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
 
 :Generate & Play Voice Reply (<= 2s SLA);
 

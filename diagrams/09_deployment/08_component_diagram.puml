@@ -110,9 +110,14 @@ WebUI --> Gate : <<HTTPS>>
 
 ' ALL agent tool/resource calls pass through SafetyGateway before MCPClient (no bypass path)
 CompAgent --> Gate : 7-check policy\n& consent check
-CoordAgent --> Gate : 7-check policy,\nconsent / UC15
+CoordAgent --> Gate : 7-check policy,\nconsent / UC15 /\nnotify_caregiver*
 SafeAgent --> Gate : 7-check policy,\nconsent / UC15
 Gate --> MCPClient : authorised\n<<MCP / JSON-RPC>>
+
+' Table 5.3 Redis Streams event bus (note)
+CompAgent ..> CoordAgent : AssessmentReady /\nRiskPhraseDetected
+CoordAgent ..> SafeAgent : WanderingRiskRaised
+SafeAgent ..> CoordAgent : IncidentClosed
 
 ' MCPClient requires --( and MCP Servers provide (lollipop)
 MCPClient --( ICB
@@ -137,5 +142,6 @@ Gate --> Redis : single-use HITL tokens
 legend bottom
   **UML 2.5 Notation:**  () = Provided Interface (lollipop, e.g. ""ClinicMCP -- ICB"")  |  ""--("" = Required Interface (socket)  |  <<agent>> = Autonomous AI Agent (internal)  |  <<mcp>> = Model Context Protocol Server
   Every MCP tool/resource call passes through **SafetyGateway** before **MCPClient**. Cognitive health records reside internally on **CognitiveHealthRecordsMCP** (PostgreSQL/TimescaleDB).
+  *Approved extension: **CareCoordinatorAgent** may also invoke **notify_caregiver** [Med] on **HomeIoTSafetyMCP** (e.g. on **RiskPhraseDetected**).
 endlegend
 @enduml

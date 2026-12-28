@@ -33,35 +33,37 @@ else ([No — Escalate])
 endif
 
 |Caregiver / Volunteer|
-if (Caregiver Responds?\n[<= 300s from door-open]) then ([Responds])
-  if (Requests Escalation?) then ([No — Handles Directly])
-    :Acknowledge Incident;
-    |SafeReturnAgent & SafetyGateway|
-    if (Person Confirmed Safe?) then ([Yes])
-      :SafetyGateway Check -> close_incident (Closed);
-      stop
-    else ([No — Still Searching])
-      :Keep Incident Open & Continue Alerting;
-      stop
+repeat
+  if (Caregiver Responds?\n[<= 300s from door-open]) then ([Responds])
+    if (Requests Escalation?) then ([No — Handles Directly])
+      :Acknowledge Incident;
+      |SafeReturnAgent & SafetyGateway|
+      if (Person Confirmed Safe?) then ([Yes])
+        :SafetyGateway Check -> close_incident (Closed);
+        :Publish IncidentClosed -> CareCoordinatorAgent (Table 5.3);
+        stop
+      else ([No — Still Missing])
+        :Keep Incident OPEN (NO auto-dispatch after ack)\nRe-prompt Caregiver, Offer UC15 & Show 999 Guidance;
+      endif
+    else ([Yes — UC15])
+      :Confirm High-Risk Escalation (UC15);
+      |SafeReturnAgent & SafetyGateway|
+      if (Approved & Token Issued?) then ([No — Declined])
+        :Keep Incident OPEN, Continue Family Alerts\n& Show 999 Guidance;
+      else ([Yes — Consume Token at Execution])
+        break
+      endif
     endif
-  else ([Yes — UC15])
-    :Confirm High-Risk Escalation (UC15);
+  else ([No response by 300s from door-open])
     |SafeReturnAgent & SafetyGateway|
-    if (Approved & Token Issued?) then ([No — Declined])
-      :Keep Incident Open & Continue Family Alerts;
-      stop
-    else ([Yes — Consume Token at Execution])
+    :Verify Pre-Authorised Consent\n(Replaces token ONLY for alert_volunteers);
+    if (Pre-Consent Granted?) then ([No — Missing Consent])
+      :Keep Incident OPEN, Continue Priority Family Alerts\n& Show 999 Guidance;
+    else ([Yes])
+      break
     endif
   endif
-else ([No response by 300s from door-open])
-  |SafeReturnAgent & SafetyGateway|
-  :Verify Pre-Authorised Consent\n(Replaces token ONLY for alert_volunteers);
-  if (Pre-Consent Granted?) then ([No — Missing Consent])
-    :Keep Incident Open, Continue Family Alerts\n& Show 999 Guidance;
-    stop
-  else ([Yes])
-  endif
-endif
+repeat while (Person Still Missing?) is ([Yes — Continue Alerting]) not ([Confirmed Safe])
 
 |SafeReturnAgent & SafetyGateway|
 :Pass SafetyGateway (max 1 broadcast/incident)\n& Invoke alert_volunteers (NO retry loop);
@@ -89,7 +91,12 @@ else ([No — Unsuccessful Search])
   else ([No — Declined])
     :Keep Showing 999 Guidance;
   endif
-  :Leave Incident OPEN & Keep Alerting\nUntil Person Confirmed Safe;
+  repeat
+    :Keep Incident OPEN & Continue Alerting Family\n(Awaiting Safe Confirmation);
+  repeat while (Person Confirmed Safe?) is ([No — Still Missing]) not ([Yes])
+  :Revoke Volunteer Location Access;
+  :SafetyGateway Check -> close_incident (Closed);
+  :Publish IncidentClosed -> CareCoordinatorAgent (Table 5.3);
   stop
 endif
 @enduml

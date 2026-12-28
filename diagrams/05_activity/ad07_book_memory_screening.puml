@@ -35,8 +35,16 @@ repeat
 repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
 
 :Return Booking Confirmation (Booked);
-if (Share Trend Report With Clinic?) then ([Yes — Explicit Consent + UC15])
-  :Consume Single-Use Token & Pass SafetyGateway\n-> share_report_with_clinic [High]\n(CognitiveHealthRecordsMCP);
+if (Share Trend Report With Clinic?) then ([Yes — Consent + UC15 Approved])
+  :Verify Consent (records://recipients/{id}/consents)\n& Obtain UC15 Token;
+  :Pass SafetyGateway -> generate_weekly_report [Medium];
+  |ClinicBookingMCP / Clinic|
+  :CognitiveHealthRecordsMCP:\nExecute generate_weekly_report;
+  |CareCoordinatorAgent & SafetyGateway|
+  :Consume Single-Use Token & Pass SafetyGateway\n-> share_report_with_clinic [High];
+  |ClinicBookingMCP / Clinic|
+  :CognitiveHealthRecordsMCP:\nExecute share_report_with_clinic;
+  |CareCoordinatorAgent & SafetyGateway|
 else ([No — Report Stays Local])
 endif
 if (Reschedule or Cancel Existing?) then ([Yes — UC15])

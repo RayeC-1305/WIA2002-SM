@@ -12,6 +12,7 @@ autonumber
 actor "Caregiver" as CG
 boundary ":MobileAppUI" as UI
 participant ":CareCoordinatorAgent" as Agent <<agent>>
+entity ":MedicationPlan" as Plan
 control ":SafetyGateway" as Gate
 control ":MCPClient" as MCP
 participant ":CognitiveHealthRecordsMCP" as Server <<mcp>>
@@ -25,6 +26,11 @@ CG -> UI : submitMedicationSchedule()
 activate UI
 UI -> Agent : saveMedicationPlan()
 activate Agent
+Agent -> Plan : savePlan()
+activate Plan
+note right of Plan : Internal operation:\nsaves schedule (no SPD MCP write tool)
+Plan --> Agent : planSaved
+deactivate Plan
 Agent -> Gate : verifySafetyPolicy(get_medication_plan, Low)
 activate Gate
 Gate -> MCP : callTool(CognitiveHealthRecordsMCP, get_medication_plan, args)

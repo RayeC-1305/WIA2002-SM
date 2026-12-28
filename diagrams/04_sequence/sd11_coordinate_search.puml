@@ -89,7 +89,7 @@ else Continues outside safe zone
     CG -> UI : acknowledgeIncident()
     deactivate CG
     UI -> Agent : acknowledgeIncident()
-    opt Caregiver confirms person safe
+    alt Caregiver confirms person safe
       Agent -> Gate : verifySafetyPolicy(close_incident, Medium)
       activate Gate
       Gate -> MCP : callTool(HomeIoTSafetyMCP, close_incident, args)
@@ -106,6 +106,26 @@ else Continues outside safe zone
       deactivate Gate
       hnote over Agent : Closed
       Agent ->> Agent : publish(IncidentClosed)\n-> CareCoordinatorAgent
+    else Not confirmed safe after acknowledgement
+      note over Agent : Incident remains OPEN;\ndo NOT auto-dispatch after ack
+      loop Until person confirmed safe or caregiver escalates
+        Agent -> Gate : verifySafetyPolicy(notify_caregiver, Medium)
+        activate Gate
+        Gate -> MCP : callTool(HomeIoTSafetyMCP, notify_caregiver, args)
+        activate MCP
+        MCP -> Server : executeTool()
+        activate Server
+        Server --> MCP : repromptDelivered
+        deactivate Server
+        MCP --> Gate : repromptDelivered
+        deactivate MCP
+        hnote over Gate : Audited
+        Gate --> Agent : repromptDelivered
+        deactivate Gate
+        Agent -> UI : repromptCaregiverAndOfferEscalation()
+        UI --> CG : offerUC15VolunteerAnd999Guidance
+        note right of CG : Offers volunteer escalation (UC15)\n& displays 999 guidance;\nno auto-dispatch after ack
+      end
     end
   else Caregiver requests volunteer escalation
     ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<extend>>)

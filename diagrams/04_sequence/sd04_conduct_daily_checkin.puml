@@ -12,9 +12,11 @@ autonumber
 actor "Care Recipient" as CR
 boundary ":ElderTabletUI" as UI
 participant ":CompanionAgent" as Agent <<agent>>
+participant ":CareCoordinatorAgent" as Coord <<agent>>
 control ":SafetyGateway" as Gate
 control ":MCPClient" as MCP
-participant ":CognitiveHealthRecordsMCP" as Server <<mcp>>
+participant ":CognitiveHealthRecordsMCP" as CogServer <<mcp>>
+participant ":HomeIoTSafetyMCP" as IoTServer <<mcp>>
 entity ":CompanionSession" as Sess
 
 hnote over Sess : Idle
@@ -24,6 +26,25 @@ Agent -> Sess : createSession()
 activate Sess
 Sess --> Agent : sessionCreated
 deactivate Sess
+
+Agent -> Agent : planNextAction()
+activate Agent #DBEAFE
+deactivate Agent
+Agent -> Gate : verifySafetyPolicy(start_session, Medium)
+activate Gate
+hnote over Gate : Evaluating
+note right of Gate : 7-check pipeline (auth, allow-list,\nschema, injection, consent, audit)
+Gate -> MCP : callTool(CognitiveHealthRecordsMCP, start_session, args)
+activate MCP
+MCP -> CogServer : executeTool()
+activate CogServer
+CogServer --> MCP : sessionPrompts
+deactivate CogServer
+MCP --> Gate : sessionPrompts
+deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : sessionPrompts
+deactivate Gate
 
 Agent -> UI : playGreeting()
 activate UI
@@ -45,9 +66,6 @@ activate Agent #DBEAFE
 deactivate Agent
 note right of Agent : faster-whisper + Parselmouth/librosa:\npause duration, speech-to-pause ratio,\nF0 variance, word-finding latency;\nraw audio deleted <= 24h (PDPA 2024)
 
-Agent -> Agent : planNextAction()
-activate Agent #DBEAFE
-deactivate Agent
 Agent -> Agent : detectRiskPhrase()
 activate Agent #DBEAFE
 deactivate Agent
@@ -55,33 +73,30 @@ deactivate Agent
 break Risk phrase detected (safety halt)
   Agent -> Sess : haltForCrisis()
   hnote over Sess : CrisisHalted
-  par Alert family & show emergency hotlines
-    Agent ->> Agent : publish(RiskPhraseDetected)\n-> CareCoordinatorAgent
-    note right of Agent : Table 5.3 event bus message:\nRiskPhraseDetected triggers\nimmediate family alert
+  par Alert family via CareCoordinatorAgent & show hotlines
+    Agent ->> Coord : publish(RiskPhraseDetected)
+    activate Coord
+    note right of Coord : Approved SPD extension:\nCareCoordinatorAgent may call\nnotify_caregiver [Med]
+    Coord -> Gate : verifySafetyPolicy(notify_caregiver, Medium)
+    activate Gate
+    hnote over Gate : Evaluating
+    Gate -> MCP : callTool(HomeIoTSafetyMCP, notify_caregiver, args)
+    activate MCP
+    MCP -> IoTServer : executeTool()
+    activate IoTServer
+    IoTServer --> MCP : alertDelivered
+    deactivate IoTServer
+    MCP --> Gate : alertDelivered
+    deactivate MCP
+    hnote over Gate : Audited
+    Gate --> Coord : alertDelivered
+    deactivate Gate
+    deactivate Coord
   else
     Agent -> UI : displayEmergencyHotlines()
     UI --> CR : emergencyHotlines
   end
 end
-
-Agent -> Agent : invokeTool()
-activate Agent #DBEAFE
-deactivate Agent
-Agent -> Gate : verifySafetyPolicy(start_session, Medium)
-activate Gate
-hnote over Gate : Evaluating
-note right of Gate : 7-check pipeline (auth, allow-list,\nschema, injection, consent, audit)
-Gate -> MCP : callTool(CognitiveHealthRecordsMCP, start_session, args)
-activate MCP
-MCP -> Server : executeTool()
-activate Server
-Server --> MCP : sessionStarted
-deactivate Server
-MCP --> Gate : sessionStarted
-deactivate MCP
-hnote over Gate : Audited
-Gate --> Agent : sessionStarted
-deactivate Gate
 
 Agent -> Agent : evaluateResult()
 activate Agent #DBEAFE
@@ -104,11 +119,11 @@ activate Gate
 hnote over Gate : Evaluating
 Gate -> MCP : callTool(CognitiveHealthRecordsMCP, record_assessment, args)
 activate MCP
-MCP -> Server : executeTool()
-activate Server
-note over Server : Updates :CognitiveAssessment (Recorded)\n(after optional UC05 game)
-Server --> MCP : assessmentSaved
-deactivate Server
+MCP -> CogServer : executeTool()
+activate CogServer
+note over CogServer : Updates :CognitiveAssessment (Recorded)\n(after optional UC05 game)
+CogServer --> MCP : assessmentSaved
+deactivate CogServer
 MCP --> Gate : assessmentSaved
 deactivate MCP
 hnote over Gate : Audited
@@ -121,7 +136,7 @@ hnote over Sess : Completed
 note right of Sess : Session completed ONCE\n(after record_assessment)
 Sess --> Agent : sessionClosed
 deactivate Sess
-Agent ->> Agent : publish(AssessmentReady)\n-> CareCoordinatorAgent
-note right of Agent : Table 5.3 event bus message:\nprompts rolling baseline re-evaluation
+Agent ->> Coord : publish(AssessmentReady)
+note right of Coord : Table 5.3 event bus message:\nprompts rolling baseline re-evaluation
 deactivate Agent
 @enduml

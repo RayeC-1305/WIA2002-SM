@@ -236,7 +236,7 @@ package "MCP Infrastructure & Servers (20 Tools, 9 Resources)" as PKG_MCP {
     + get_current_location() [Low-Inc]
     + get_routine_model() [Low]
     + play_audio() [Med]
-    + notify_caregiver() [Med]
+    + notify_caregiver() [Med — SafeReturn, Coord*]
     + alert_volunteers() [High]
     + create_police_report_pack() [High]
     + close_incident() [Med]

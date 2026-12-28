@@ -11,6 +11,7 @@ start
 :Enter Medication Name, Dosage & Schedule;
 
 |INGAT System|
+:Internal: Save Medication Plan\n(:MedicationPlan.savePlan() — no MCP write tool);
 :Pass SafetyGateway -> get_medication_plan [Low]\n(records://recipients/{id}/medication-plan);
 :Display Scheduled Reminder at Due Time;
 
