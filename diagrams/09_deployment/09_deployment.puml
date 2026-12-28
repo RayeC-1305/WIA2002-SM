@@ -21,8 +21,10 @@ node "Home IoT & INGAT Band" as IoTNode #F0FDF4 {
 }
 
 node "Home Edge Hub\n(Raspberry Pi 5)" as EdgeNode #ECFDF5 {
-  component "Local Sensor Broker" as Broker <<component>>
-  component "Offline Rules Engine" as Rules <<component>>
+  component "Local Sensor Broker\n(Eclipse Mosquitto)" as Broker <<component>>
+  component "Offline Rules Engine\n(NFR-03 Failsafe)" as Rules <<component>>
+  component "Local Audible Alarm" as Alarm <<component>>
+  component "Cellular Backup Modem\n(Quectel EC25 4G/LTE)" as CellModem <<component>>
 }
 
 node "Cloud Application Server" as CloudNode #FEFCE8 {
@@ -75,6 +77,9 @@ EdgeNode -[hidden]down- CloudNode
 ' External Communication Links
 IoTNode -- EdgeNode : <<MQTT/TLS>>
 EdgeNode -- CloudNode : <<MQTT/TLS>>
+CellModem ..> ClientNode : <<Offline Failsafe SMS\nif cloud unreachable>>
+Rules --> Alarm : <<local alert>>
+Rules --> CellModem : <<failsafe trigger>>
 ClientNode -- CloudNode : <<HTTPS>>
 CloudNode -- DataNode : <<TCP/IP>>
 @enduml

@@ -15,6 +15,7 @@ participant ":CareCoordinatorAgent" as Agent <<agent>>
 control ":SafetyGateway" as Gate
 control ":MCPClient" as MCP
 participant ":CognitiveHealthRecordsMCP" as Server <<mcp>>
+entity ":WeeklyReport" as Rep
 
 [-> Agent : generateWeeklyReport()
 activate Agent
@@ -96,10 +97,10 @@ activate CG
 CG -> UI : openWeeklyReport()
 UI -> Agent : getWeeklyReport()
 activate Agent
-Agent -> Agent : fetchReport()
-activate Agent #DBEAFE
-deactivate Agent
-note right of Agent : Internal read on :WeeklyReport
+Agent -> Rep : fetchReport()
+activate Rep
+Rep --> Agent : reportData
+deactivate Rep
 Agent --> UI : reportData
 deactivate Agent
 UI --> CG : showDashboard()
@@ -108,10 +109,10 @@ opt Export report as PDF
   CG -> UI : requestPdfExport()
   UI -> Agent : exportReportPdf()
   activate Agent
-  Agent -> Agent : exportPdf()
-  activate Agent #DBEAFE
-  deactivate Agent
-  note right of Agent : Internal operation on :WeeklyReport
+  Agent -> Rep : exportPdf()
+  activate Rep
+  Rep --> Agent : pdfFile
+  deactivate Rep
   Agent --> UI : pdfFile
   deactivate Agent
   UI --> CG : showConfirmation()

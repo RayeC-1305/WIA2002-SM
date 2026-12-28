@@ -12,6 +12,16 @@ start
 
 |SafeReturnAgent & SafetyGateway|
 :Receive Sensor Signal (T+0s door-open -> Verifying);
+if (Cloud / LLM Reachable?) then ([No — Offline Failsafe (NFR-03)])
+  :Home Edge Hub: Execute Deterministic Local Rules;
+  fork
+    :Sound Local Audible Alarm;
+  fork again
+    :Send Emergency SMS via\nCellular Backup Modem (4G/LTE);
+  end fork
+  stop
+else ([Yes — Online])
+endif
 repeat
   :Plan Next Step;
   :Pass SafetyGateway (7-check pipeline)\n(get_device_events [Low], get_current_location [Low-Inc],\nget_routine_model [Low — Digital Twin],\niot://recipients/{id}/geofence [RO]);

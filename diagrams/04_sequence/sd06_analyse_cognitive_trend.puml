@@ -15,6 +15,7 @@ participant ":CareCoordinatorAgent" as Agent <<agent>>
 control ":SafetyGateway" as Gate
 control ":MCPClient" as MCP
 participant ":CognitiveHealthRecordsMCP" as Server <<mcp>>
+entity ":CognitiveAssessment" as Assess
 
 [-> Agent : analyseCognitiveTrend()
 activate Agent
@@ -91,23 +92,25 @@ activate Agent #DBEAFE
 deactivate Agent
 
 alt Significant drift detected vs baseline
-  Agent -> Agent : flagDrift()
-  activate Agent #DBEAFE
-  deactivate Agent
-  note right of Agent : Internal operation:\n:CognitiveAssessment -> DriftDetected
+  Agent -> Assess : flagDrift()
+  activate Assess
+  hnote over Assess : DriftDetected
+  Assess --> Agent : driftFlagged
+  deactivate Assess
   opt Nocturnal restlessness indicator
-    Agent ->> Agent : publish(WanderingRiskRaised)\n-> SafeReturnAgent
-    note right of Agent : Table 5.3 event bus message:\ncontracts geofence threshold
+    Agent ->> Agent : publish(WanderingRiskRaised)
+    note right of Agent : Table 5.3 event bus message:\n-> SafeReturnAgent (contracts geofence)
   end
   Agent -> UI : displayTrendAlert()
   activate UI
   UI --> CG : notifyCognitiveDrift
   deactivate UI
 else Within normal baseline range
-  Agent -> Agent : saveTrendSummary()
-  activate Agent #DBEAFE
-  deactivate Agent
-  note right of Agent : Internal operation:\n:CognitiveAssessment -> Normal;\n:WeeklyReport updated
+  Agent -> Assess : saveTrendSummary()
+  activate Assess
+  hnote over Assess : Normal
+  Assess --> Agent : summaryUpdated
+  deactivate Assess
 end
 
 deactivate Agent

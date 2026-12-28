@@ -13,6 +13,7 @@ actor "Caregiver" as CG
 boundary ":MobileAppUI" as UI
 participant ":SafeReturnAgent" as Agent <<agent>>
 control ":SafetyGateway" as Gate
+entity ":ConfirmationToken" as Tok
 control ":MCPClient" as MCP
 participant ":HomeIoTSafetyMCP" as Server <<mcp>>
 
@@ -135,9 +136,10 @@ else Continues outside safe zone
       Agent -> Gate : executeWithToken(alert_volunteers, signedToken)
       activate Gate
       hnote over Gate : Evaluating
-      Gate -> Gate : validateAndConsume()
-      activate Gate #DBEAFE
-      deactivate Gate
+      Gate -> Tok : validateAndConsume()
+      activate Tok
+      Tok --> Gate : tokenValid
+      deactivate Tok
       hnote over Gate : Validated
       Gate -> MCP : callTool(HomeIoTSafetyMCP, alert_volunteers, args)
       activate MCP
@@ -178,9 +180,10 @@ else Continues outside safe zone
         opt Family interactively approves police pack
           Agent -> Gate : executeWithToken(create_police_report_pack, policeToken)
           activate Gate
-          Gate -> Gate : validateAndConsume()
-          activate Gate #DBEAFE
-          deactivate Gate
+          Gate -> Tok : validateAndConsume()
+          activate Tok
+          Tok --> Gate : tokenValid
+          deactivate Tok
           Gate -> MCP : callTool(HomeIoTSafetyMCP, create_police_report_pack, args)
           activate MCP
           MCP -> Server : executeTool()
@@ -252,9 +255,10 @@ else Continues outside safe zone
         opt Family interactively approves police pack
           Agent -> Gate : executeWithToken(create_police_report_pack, policeToken)
           activate Gate
-          Gate -> Gate : validateAndConsume()
-          activate Gate #DBEAFE
-          deactivate Gate
+          Gate -> Tok : validateAndConsume()
+          activate Tok
+          Tok --> Gate : tokenValid
+          deactivate Tok
           Gate -> MCP : callTool(HomeIoTSafetyMCP, create_police_report_pack, args)
           activate MCP
           MCP -> Server : executeTool()

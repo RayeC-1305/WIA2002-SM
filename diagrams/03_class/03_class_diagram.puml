@@ -45,6 +45,7 @@ package "External Actors (7)" as PKG_A {
     - preferredLanguage: String
     + getRolePermissions(): String
     + verifyCredentials(): Boolean
+    + maxAttemptsExceeded(): void
   }
   class SystemAdministrator <<actor>>
   class Clinician <<actor>>
@@ -76,6 +77,9 @@ package "Boundary Classes (4)" as PKG_B {
     + submitPolicyUpdate(): void
     + requestAuditCheck(): void
     + showAuditResult(): void
+    + promptMfaChallenge(): void
+    + submitMfaResponse(): void
+    + submitScreeningOutcome(): void
   }
   class MobileAppUI <<boundary>> {
     + openRegistration(): void
@@ -103,6 +107,12 @@ package "Boundary Classes (4)" as PKG_B {
     + openIncidentLocation(): void
     + showLocationMap(): void
     + confirmPersonFound(): void
+    + promptMfaChallenge(): void
+    + submitMfaResponse(): void
+    + requestRescheduleOrCancel(): void
+    + repromptCaregiverAndOfferEscalation(): void
+    + display999Guidance(): void
+    + displayPolicePackAnd999(): void
   }
   class ElderTabletUI <<boundary>> {
     + playGreeting(): void
@@ -139,6 +149,7 @@ package "Control & Agentic AI Core" as PKG_C {
     + registerHousehold(): void
     + validateDetails(): Boolean
     + authenticateUser(): Boolean
+    + incrementFailedAttempts(): void
     + verifyMfaChallenge(): Boolean
     + loadUserRole(): String
     + getConsents(): List
@@ -147,6 +158,7 @@ package "Control & Agentic AI Core" as PKG_C {
   class CareCoordinatorAgent <<agent>> {
     + analyseCognitiveTrend(): void
     + findScreeningSlots(): List
+    + manageAppointment(): void
     + saveMedicationPlan(): void
     + triggerMedicationReminder(): void
     + logMedicationIntake(): void
@@ -182,6 +194,7 @@ package "Control & Agentic AI Core" as PKG_C {
     + planNextAction(): void
     + invokeTool(): void
     + evaluateResult(): void
+    + publish(event: String): void
   }
   class Goal <<entity>> {
     - goalId: String
@@ -257,9 +270,9 @@ package "MCP Infrastructure & Servers (20 Tools, 9 Resources)" as PKG_MCP {
 }
 
 ' ============================================================
-' Column 5: Domain Entity Classes (11)
+' Column 5: Domain Entity Classes (13)
 ' ============================================================
-package "Domain Entity Classes (11)" as PKG_E {
+package "Domain Entity Classes (13)" as PKG_E {
   class PolicyAndAuditLog <<entity>> {
     - entryId: String
     - policyRule: String
@@ -392,6 +405,27 @@ package "Domain Entity Classes (11)" as PKG_E {
     + connectionLost(): void
     + connectionRestored(): void
   }
+  class RoutineModel <<entity>> {
+    - modelId: String
+    - recipientId: String
+    - wakeWindow: String
+    - sleepWindow: String
+    - nocturnalExitProb: Float
+    - mealIntervals: String
+    - prayerSchedule: String
+    - trainingWeeks: Int
+    - updatedAt: DateTime
+    + getRoutineProfile(): Map
+    + isWithinRoutine(time: DateTime, event: String): Boolean
+  }
+  class HomeEdgeHub <<entity>> {
+    - hubId: String
+    - cloudOnline: Boolean
+    - cellularReady: Boolean
+    + executeOfflineRules(): void
+    + soundLocalAlarm(): void
+    + sendEmergencySms(): void
+  }
 }
 
 ' ============================================================
@@ -500,6 +534,11 @@ CompanionAgent --> CompanionSession
 
 SafeReturnAgent --> WanderingIncident
 SafeReturnAgent --> INGATBand
+SafeReturnAgent --> RoutineModel : queries
+SafeReturnAgent ..> HomeEdgeHub : cloudFailover
+CareCoordinatorAgent --> RoutineModel : readsProfile
+CareRecipient "1" -- "1" RoutineModel : modelledBy
+WanderingIncident "0..*" --> "1" RoutineModel : verifiedAgainst
 
 ' ============================================================
 ' Domain Multiplicities (All drawn explicitly)

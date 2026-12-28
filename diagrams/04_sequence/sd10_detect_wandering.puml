@@ -10,20 +10,36 @@ skinparam ParticipantBorderColor #1B365D
 autonumber
 
 actor "Home IoT &\nINGAT Band" as IOT <<system>>
+entity ":HomeEdgeHub" as Hub
 boundary ":IoTSensorInterface" as Ifc
 participant ":SafeReturnAgent" as Agent <<agent>>
 control ":SafetyGateway" as Gate
 control ":MCPClient" as MCP
 participant ":HomeIoTSafetyMCP" as Server <<mcp>>
 entity ":WanderingIncident" as Inc
+entity ":INGATBand" as Band
 
 hnote over Inc : Monitoring
 IOT -> Ifc : receiveSensorSignal()
 note right of IOT : {T+0s: door-open event}
 activate Ifc
-Ifc -> Agent : evaluateWanderingRisk()
-deactivate Ifc
-activate Agent
+
+alt Cloud / LLM unreachable (Offline Failsafe — SPD Tier 2, NFR-03)
+  Ifc -> Hub : executeOfflineRules()
+  activate Hub
+  Hub -> Hub : soundLocalAlarm()
+  activate Hub #DBEAFE
+  deactivate Hub
+  Hub -> Hub : sendEmergencySms()
+  activate Hub #DBEAFE
+  deactivate Hub
+  note right of Hub : Direct SMS via cellular backup modem\n(Quectel EC25 4G/LTE); 99.9% availability
+  deactivate Hub
+  deactivate Ifc
+else Cloud & LLM online
+  Ifc -> Agent : evaluateWanderingRisk()
+  deactivate Ifc
+  activate Agent
 hnote over Inc : Verifying
 
 Agent -> Agent : planNextAction()
@@ -107,13 +123,15 @@ else Confirmed wandering event
   Inc --> Agent : incidentOpened
   deactivate Inc
 
-  Agent -> Agent : activateAlertState()
-  activate Agent #DBEAFE
-  deactivate Agent
-  note right of Agent : Internal operation:\n:INGATBand -> AlertActive
+  Agent -> Band : activateAlertState()
+  activate Band
+  hnote over Band : AlertActive
+  Band --> Agent : bandAlertActive
+  deactivate Band
 
   ref over Agent, Inc : sd UC11: Coordinate Search (<<extend>>)
 end
 
 deactivate Agent
+end
 @enduml
