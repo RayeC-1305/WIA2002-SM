@@ -14,9 +14,9 @@ start
 :Receive Sensor Signal (T+0s door-open -> Verifying);
 repeat
   :Plan Next Step;
-  :Select Tool & Pass SafetyGateway\n(7-check pipeline: iot://band/location / set_band_alert_state);
+  :Pass SafetyGateway (7-check pipeline)\n(get_device_events [Low], get_current_location [Low-Inc],\niot://recipients/{id}/geofence [RO]);
   |HomeIoTSafetyMCP|
-  :Read Latest Location / Update Band Alert State;
+  :Return Signed Telemetry, Location & Geofence;
   |SafeReturnAgent & SafetyGateway|
   :Evaluate Tool Result (Anomaly <= 90s from door-open);
 repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
@@ -26,8 +26,8 @@ if (Wandering Confirmed <= 90s?) then ([No])
   stop
 else ([Yes])
   :Open Wandering Incident (Confirmed);
-  :Activate Band Alert State (AlertActive);
-  :Invoke UC11 Coordinate Search;
+  :Internal: activateAlertState() (AlertActive);
+  :Extend via UC11 Coordinate Search (<<extend>>);
   stop
 endif
 @enduml

@@ -13,7 +13,7 @@ start
 |CareCoordinatorAgent & SafetyGateway|
 repeat
   :Plan Next Step;
-  if (Action High-Risk?\n[book_screening_slot]) then ([Yes])
+  if (Action High-Risk?\n[book_appointment]) then ([Yes])
     :SafetyGateway / UC15 Confirmation\n(24h Single-Use Token Gate);
     |Caregiver|
     :Review Approval Card & Submit Decision;
@@ -23,10 +23,10 @@ repeat
       :Notify Caregiver Booking Not Confirmed;
       stop
     else ([Yes — Token Issued by UC15])
-      :Consume Single-Use Token at Execution\n& Invoke MCP Tool (book_screening_slot);
+      :Consume Single-Use Token at Execution\n& Invoke MCP Tool (book_appointment [High]);
     endif
   else ([No — low-risk lookup])
-    :Select & Invoke MCP Tool\n(find_screening_slots);
+    :Pass SafetyGateway & Invoke MCP Tool\n(find_slots [Low]);
   endif
   |ClinicBookingMCP / Clinic|
   :Execute Tool against Memory Clinic System;

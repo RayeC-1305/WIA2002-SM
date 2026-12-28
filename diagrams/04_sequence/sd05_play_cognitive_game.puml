@@ -45,10 +45,10 @@ loop 3 to 5 game prompts
   deactivate UI
 end
 
-Agent -> Sess : completeSession()
+Agent -> Sess : saveSessionResult()
 activate Sess
-hnote over Sess : Completed
-Sess --> Agent : sessionUpdated
+Sess --> Agent : gameResultsReady
 deactivate Sess
+note right of Sess : Returns game score to sd UC04;\nUC04 calls record_assessment & completeSession() once
 deactivate Agent
 @enduml

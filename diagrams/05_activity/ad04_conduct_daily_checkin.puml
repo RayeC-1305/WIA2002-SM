@@ -25,9 +25,9 @@ endif
 
 repeat
   :Plan Next Step;
-  :Select Tool & Pass SafetyGateway\n(7-check pipeline: log_checkin / save_assessment);
+  :Select Tool & Pass SafetyGateway\n(7-check pipeline: start_session [Medium]);
   |CognitiveHealthRecordsMCP|
-  :Execute Tool & Return Result;
+  :Execute start_session & Return Prompts;
   |CompanionAgent & SafetyGateway|
   :Evaluate Tool Result;
 repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
@@ -37,11 +37,15 @@ repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met
 |Care Recipient|
 if (Play Cognitive Game?) then ([Yes])
   |CompanionAgent & SafetyGateway|
-  :Run UC05 Cognitive Game;
+  :Run UC05 Cognitive Game\n(Returns score; does NOT close session);
 else ([No])
 endif
 
 |CompanionAgent & SafetyGateway|
-:Complete Companion Session (Completed);
+:Pass SafetyGateway (7-check pipeline)\n& Invoke record_assessment [Medium];
+|CognitiveHealthRecordsMCP|
+:Persist Cognitive Assessment (Recorded);
+|CompanionAgent & SafetyGateway|
+:Complete Companion Session ONCE (Completed);
 stop
 @enduml

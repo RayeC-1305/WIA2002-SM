@@ -34,15 +34,17 @@ rectangle "Clinician" as Clinician
 ' Center Process (0)
 usecase "0\n\nINGAT System\n\n(Agentic Brain-Health\nCompanion & Caregiver\nCo-pilot)" as Sys
 
-' Right Column (3 External Entities)
+' Right Column (4 External Entities)
 rectangle "Home IoT &\nINGAT Band" as IoT
+rectangle "Memory Clinic\nSystem" as Clinic
 rectangle "Vetted Volunteer" as Volunteer
 rectangle "System\nAdministrator" as Admin
 
 ' Vertical stacking hints (in left-to-right mode: right = vertical)
 Caregiver -[hidden]right- Recipient
 Recipient -[hidden]right- Clinician
-IoT -[hidden]right- Volunteer
+IoT -[hidden]right- Clinic
+Clinic -[hidden]right- Volunteer
 Volunteer -[hidden]right- Admin
 
 ' Left <-> Center Data Flows
@@ -58,6 +60,9 @@ Sys --> Clinician : Patient Cognitive Report
 ' Center <-> Right Data Flows
 Sys --> IoT : Audio Prompt Command,\nGeofence Settings
 IoT --> Sys : Sensor Telemetry, Location Data
+
+Sys --> Clinic : Slot Query, Booking Request,\nShared Clinical Report
+Clinic --> Sys : Available Slots,\nBooking Confirmation
 
 Sys --> Volunteer : Search Request Alert
 Volunteer --> Sys : Search Response, Found Confirmation

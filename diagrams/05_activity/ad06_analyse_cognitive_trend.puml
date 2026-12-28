@@ -20,21 +20,21 @@ endif
 
 repeat
   :Plan Next Step (Analysing);
-  :Select Tool & Pass SafetyGateway (7-check pipeline)\n(cognitive://assessments/recent,\nflag_cognitive_drift / save_trend_summary);
-  |CognitiveHealthRecordsMCP / EHR|
-  :Return Assessment Data / Persist Outcome;
+  :Pass SafetyGateway (7-check pipeline)\n(records://recipients/{id}/assessments,\nget_cognitive_trend [Low]);
+  |CognitiveHealthRecordsMCP|
+  :Return Assessment Data & Trend Metrics;
   |CareCoordinatorAgent & SafetyGateway|
   :Evaluate Tool Result (Rolling Mean vs Baseline);
 repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
 
 if (Significant Drift Detected?) then ([Yes])
-  :Flag Assessment (DriftDetected)\n& Send Trend Alert;
+  :Internal: flagDrift() (DriftDetected)\n& Send Trend Alert;
   |Caregiver|
   :Review Drift Alert & Evidence Summary;
   stop
 else ([No])
   |CareCoordinatorAgent & SafetyGateway|
-  :Mark Normal & Update Weekly Report;
+  :Internal: saveTrendSummary() (Normal);
   stop
 endif
 @enduml

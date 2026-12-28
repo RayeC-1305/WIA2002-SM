@@ -29,12 +29,27 @@ hnote over Inc : Verifying
 Agent -> Agent : planNextAction()
 activate Agent #DBEAFE
 deactivate Agent
-Agent -> Gate : verifySafetyPolicy(iot://band/location, Read-Only)
+Agent -> Gate : verifySafetyPolicy(get_device_events, Low)
 activate Gate
 hnote over Gate : Evaluating
-Gate -> MCP : readResource(iot://band/location)
+Gate -> MCP : callTool(HomeIoTSafetyMCP, get_device_events, args)
 activate MCP
-MCP -> Server : getResource()
+MCP -> Server : executeTool()
+activate Server
+Server --> MCP : signedSensorEvents
+deactivate Server
+MCP --> Gate : signedSensorEvents
+deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : signedSensorEvents
+deactivate Gate
+
+Agent -> Gate : verifySafetyPolicy(get_current_location, Low-Incident)
+activate Gate
+hnote over Gate : Evaluating
+Gate -> MCP : callTool(HomeIoTSafetyMCP, get_current_location, args)
+activate MCP
+MCP -> Server : executeTool()
 activate Server
 Server --> MCP : latestLocation
 deactivate Server
@@ -42,6 +57,21 @@ MCP --> Gate : latestLocation
 deactivate MCP
 hnote over Gate : Audited
 Gate --> Agent : latestLocation
+deactivate Gate
+
+Agent -> Gate : verifySafetyPolicy(iot://recipients/{id}/geofence, Read-Only)
+activate Gate
+hnote over Gate : Evaluating
+Gate -> MCP : readResource(iot://recipients/{id}/geofence)
+activate MCP
+MCP -> Server : getResource()
+activate Server
+Server --> MCP : geofencePolygon
+deactivate Server
+MCP --> Gate : geofencePolygon
+deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : geofencePolygon
 deactivate Gate
 
 Agent -> Agent : evaluateResult()
@@ -61,26 +91,12 @@ else Confirmed wandering event
   Inc --> Agent : incidentOpened
   deactivate Inc
 
-  Agent -> Agent : invokeTool()
+  Agent -> Agent : activateAlertState()
   activate Agent #DBEAFE
   deactivate Agent
-  Agent -> Gate : verifySafetyPolicy(set_band_alert_state, Medium)
-  activate Gate
-  hnote over Gate : Evaluating
-  Gate -> MCP : callTool(HomeIoTSafetyMCP, set_band_alert_state, args)
-  activate MCP
-  MCP -> Server : executeTool()
-  activate Server
-  note over Server : :INGATBand -> AlertActive
-  Server --> MCP : alertStateActive
-  deactivate Server
-  MCP --> Gate : alertStateActive
-  deactivate MCP
-  hnote over Gate : Audited
-  Gate --> Agent : alertStateActive
-  deactivate Gate
+  note right of Agent : Internal operation:\n:INGATBand -> AlertActive
 
-  ref over Agent, Inc : sd UC11: Coordinate Search (<<include>>)
+  ref over Agent, Inc : sd UC11: Coordinate Search (<<extend>>)
 end
 
 deactivate Agent

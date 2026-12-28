@@ -16,7 +16,5 @@ actor "Caregiver" as CG
 rectangle "INGAT System — Module 3: Cognitive Care & Clinical" {
   usecase "UC09: Receive Weekly Report" as UC09 <<agent-driven>>
 }
-actor "External Health\nRecords System" as EHR <<system>>
 CG -- UC09
-UC09 -- EHR
 @enduml

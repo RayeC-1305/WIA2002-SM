@@ -1,5 +1,5 @@
 @startuml
-title Unified Class Diagram — INGAT System (BCE + Agentic AI & MCP Core, Zero Omitted Associations)
+title Unified Class Diagram — INGAT System (BCE + Agentic AI & MCP Servers)
 left to right direction
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -35,9 +35,9 @@ skinparam package {
 }
 
 ' ============================================================
-' Column 1: External Actors (6) + Abstract UserProfile
+' Column 1: External Actors (7) + Abstract UserProfile
 ' ============================================================
-package "External Actors (6)" as PKG_A {
+package "External Actors (7)" as PKG_A {
   abstract class UserProfile <<entity>> {
     - userId: String
     - fullName: String
@@ -53,6 +53,10 @@ package "External Actors (6)" as PKG_A {
   class CareRecipient <<actor>>
   class HomeIoTAndBand <<system>> {
     + emitTelemetry(): void
+  }
+  class MemoryClinicSystem <<system>> {
+    + provideSlots(): List
+    + confirmBooking(): String
   }
 }
 
@@ -121,12 +125,15 @@ package "Boundary Classes (4)" as PKG_B {
 ' ============================================================
 package "Control & Agentic AI Core" as PKG_C {
   class SafetyGateway <<control>> {
+    + initialised(): void
     + requestApproval(): void
     + verifySafetyPolicy(): Boolean
     + verifyConsent(): Boolean
+    + executeWithToken(): Object
     + updatePolicy(): void
     + verifyAuditChain(): Boolean
     + recordAuditEntry(): void
+    + ready(): void
   }
   class OnboardingAuthController <<control>> {
     + registerHousehold(): void
@@ -146,6 +153,7 @@ package "Control & Agentic AI Core" as PKG_C {
     + getWeeklyReport(): WeeklyReport
     + exportReportPdf(): File
     + getPatientReport(): void
+    + recordScreeningOutcome(): void
   }
   class CompanionAgent <<agent>> {
     + startCheckIn(): void
@@ -184,18 +192,56 @@ package "Control & Agentic AI Core" as PKG_C {
 ' ============================================================
 ' Column 4: MCP Core (directly adjacent to Control & Agents!)
 ' ============================================================
-package "MCP Infrastructure Core" as PKG_MCP {
+package "MCP Infrastructure & Servers (20 Tools, 9 Resources)" as PKG_MCP {
   class MCPClient <<mcp>> {
     + discoverTools(): List
     + callTool(server: String, toolName: String, args: Map): Object
     + readResource(uri: String): Object
   }
-  class MCPServer <<mcp>> {
+  abstract class MCPServer <<mcp>> {
     - serverName: String
     - endpoint: String
     - transport: String
     + executeTool(): Object
     + getResource(): Object
+  }
+  class ClinicBookingMCP <<mcp>> {
+    + find_slots() [Low]
+    + book_appointment() [High]
+    + reschedule_appointment() [High]
+    + cancel_appointment() [High]
+    -- resources --
+    clinic://directory [RO]
+    clinic://appointments/{id} [RO]
+  }
+  class CognitiveHealthRecordsMCP <<mcp>> {
+    + start_session() [Med]
+    + record_assessment() [Med]
+    + get_baseline() [Low]
+    + get_cognitive_trend() [Low]
+    + get_medication_plan() [Low]
+    + log_medication_event() [Med]
+    + generate_weekly_report() [Med]
+    + share_report_with_clinic() [High]
+    -- resources --
+    records://recipients/{id}/profile [RO]
+    records://recipients/{id}/assessments [RO]
+    records://recipients/{id}/medication-plan [RO]
+    records://recipients/{id}/consents [RO]
+  }
+  class HomeIoTSafetyMCP <<mcp>> {
+    + get_device_events() [Low]
+    + get_current_location() [Low-Inc]
+    + get_routine_model() [Low]
+    + play_audio() [Med]
+    + notify_caregiver() [Med]
+    + alert_volunteers() [High]
+    + create_police_report_pack() [High]
+    + close_incident() [Med]
+    -- resources --
+    iot://households/{id}/devices [RO]
+    iot://recipients/{id}/geofence [RO]
+    iot://incidents/{id} [RO]
   }
   class Tool <<entity>> {
     - name: String
@@ -243,9 +289,16 @@ package "Domain Entity Classes (11)" as PKG_E {
     - address: String
     - geofenceRadiusM: Float
     - status: String
+    - failedLoginAttempts: Int
     + createAccount(): void
     + activate(): void
     + verifyCredentials(): Boolean
+    + logout(): void
+    + maxAttemptsExceeded(): void
+    + unlockTimeout(): void
+    + adminSuspend(): void
+    + adminReactivate(): void
+    + closeAccount(): void
   }
   class ScreeningAppointment <<entity>> {
     - appointmentId: String
@@ -253,8 +306,12 @@ package "Domain Entity Classes (11)" as PKG_E {
     - scheduledDate: DateTime
     - bookingRef: String
     - status: String
+    - outcomeNotes: String
     + createDraft(): void
     + bookSlot(): String
+    + rescheduleAppointment(): void
+    + cancelAppointment(): void
+    + recordScreeningOutcome(): void
     + markExpired(): void
   }
   class MedicationPlan <<entity>> {
@@ -281,9 +338,11 @@ package "Domain Entity Classes (11)" as PKG_E {
     - baselineZScore: Float
     - driftDetected: Boolean
     - status: String
+    + initialCalibration(): void
     + saveAssessment(): void
     + computeRollingMean(): Float
     + flagDrift(): void
+    + saveTrendSummary(): void
   }
   class CompanionSession <<entity>> {
     - sessionId: String
@@ -292,6 +351,7 @@ package "Domain Entity Classes (11)" as PKG_E {
     - riskDetected: Boolean
     - status: String
     + createSession(): void
+    + noResponse(): void
     + saveTranscript(): void
     + addGameScore(): void
     + saveSessionResult(): void
@@ -303,6 +363,7 @@ package "Domain Entity Classes (11)" as PKG_E {
     - anomalyScore: Float
     - escalationTier: Int
     - status: String
+    + systemReady(): void
     + openIncident(): void
     + updateTier(): void
     + assignVolunteer(): void
@@ -315,8 +376,14 @@ package "Domain Entity Classes (11)" as PKG_E {
     - lastLatitude: Double
     - lastLongitude: Double
     - status: String
+    + factoryReset(): void
     + pairDevice(): Boolean
     + updateLocation(): void
+    + activateAlertState(): void
+    + batteryLow(): void
+    + charged(): void
+    + connectionLost(): void
+    + connectionRestored(): void
   }
 }
 
@@ -328,6 +395,7 @@ Clinician -[hidden]right- Caregiver
 Caregiver -[hidden]right- VettedVolunteer
 VettedVolunteer -[hidden]right- CareRecipient
 CareRecipient -[hidden]right- HomeIoTAndBand
+HomeIoTAndBand -[hidden]right- MemoryClinicSystem
 
 WebPortalUI -[hidden]right- MobileAppUI
 MobileAppUI -[hidden]right- ElderTabletUI
@@ -341,7 +409,10 @@ SafeReturnAgent -[hidden]right- Agent
 Agent -[hidden]right- Goal
 
 MCPClient -[hidden]right- MCPServer
-MCPServer -[hidden]right- Tool
+MCPServer -[hidden]right- ClinicBookingMCP
+ClinicBookingMCP -[hidden]right- CognitiveHealthRecordsMCP
+CognitiveHealthRecordsMCP -[hidden]right- HomeIoTSafetyMCP
+HomeIoTSafetyMCP -[hidden]right- Tool
 Tool -[hidden]right- Resource
 
 ' Force clean 5-column horizontal order without crossing package frames
@@ -367,16 +438,18 @@ Agent <|-- CareCoordinatorAgent
 Agent <|-- SafeReturnAgent
 
 Agent --> Goal : pursues
-Agent ..> MCPClient : invokes
-MCPClient ..> SafetyGateway : checksPolicy
+Agent ..> SafetyGateway : checksPolicy (7-check)
+SafetyGateway ..> MCPClient : authorisedCall
 MCPClient --> MCPServer : routesTo
+MCPServer <|-- ClinicBookingMCP
+MCPServer <|-- CognitiveHealthRecordsMCP
+MCPServer <|-- HomeIoTSafetyMCP
 MCPServer "1" *-- "1..*" Tool : exposes
 MCPServer "1" *-- "0..*" Resource : provides
 
-CompanionAgent ..> SafetyGateway
-CareCoordinatorAgent ..> SafetyGateway
-SafeReturnAgent ..> SafetyGateway
 OnboardingAuthController ..> SafetyGateway
+ClinicBookingMCP ..> MemoryClinicSystem : externalAPI
+HomeIoTSafetyMCP ..> HomeIoTAndBand : telemetryAPI
 
 ' ============================================================
 ' Boundary -> Actor & Control/Agent Flows

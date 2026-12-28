@@ -14,9 +14,9 @@ start
 :Verify Consent via SafetyGateway;
 repeat
   :Plan Next Step;
-  :Select Tool & Pass SafetyGateway (7-check pipeline)\n(cognitive://weekly/aggregates,\nsave_weekly_report / export_report_pdf);
-  |CognitiveHealthRecordsMCP / EHR|
-  :Aggregate Data / Store Report / Build PDF;
+  :Pass SafetyGateway (7-check pipeline)\n(records://recipients/{id}/assessments,\nget_cognitive_trend [Low],\ngenerate_weekly_report [Medium]);
+  |CognitiveHealthRecordsMCP|
+  :Aggregate Data & Generate Weekly Report;
   |CareCoordinatorAgent & SafetyGateway|
   :Evaluate Tool Result;
 repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
@@ -27,9 +27,7 @@ repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met
 :Open Weekly Report Dashboard;
 if (Export PDF?) then ([Yes])
   |CareCoordinatorAgent & SafetyGateway|
-  :Pass SafetyGateway -> export_report_pdf via MCPClient;
-  |CognitiveHealthRecordsMCP / EHR|
-  :Generate Clinical PDF File;
+  :Internal: exportPdf() on WeeklyReport;
   |Caregiver|
   :Download PDF Report;
 else ([No])

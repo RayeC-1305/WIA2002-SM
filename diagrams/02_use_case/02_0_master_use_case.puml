@@ -82,7 +82,6 @@ rectangle "INGAT System" as Sys {
 ' Right Actors (Governance, Clinical, MCP External Systems & Community)
 actor "System Administrator" as SA
 actor "Clinician" as CL
-actor "External Health\nRecords System" as EHR <<system>>
 actor "Memory Clinic\nSystem" as MCS <<system>>
 actor "Home IoT &\nINGAT Band" as IOT <<system>>
 actor "Vetted Volunteer" as VV
@@ -107,15 +106,13 @@ UC10 -[hidden]right- UC12
 ' Match right-side actor vertical order directly opposite their connected modules
 CR -[hidden]right- CG
 SA -[hidden]right- CL
-CL -[hidden]right- EHR
-EHR -[hidden]right- MCS
+CL -[hidden]right- MCS
 MCS -[hidden]right- IOT
 IOT -[hidden]right- VV
 
-' Push all 6 right-side actors cleanly to the right of the system boundary
+' Push all 5 right-side actors cleanly to the right of the system boundary
 M4 -[hidden]down- SA
 M4 -[hidden]down- CL
-M4 -[hidden]down- EHR
 M4 -[hidden]down- MCS
 M4 -[hidden]down- IOT
 M4 -[hidden]down- VV
@@ -141,9 +138,6 @@ UC14 -- SA
 UC02 -- SA
 UC02 -- CL
 UC13 -- CL
-UC06 -- EHR
-UC09 -- EHR
-UC13 -- EHR
 UC07 -- MCS
 UC01 -- IOT
 UC10 -- IOT
@@ -154,11 +148,11 @@ UC12 -- VV
 ' Exact <<include>> & <<extend>> Relationships
 UC05 ..> UC04 : <<extend>>
 UC07 ..> UC15 : <<include>>
-UC10 ..> UC11 : <<include>>
+UC11 ..> UC10 : <<extend>>
 UC15 ..> UC11 : <<extend>>
 
 legend bottom
   **<<agent-driven>>** (6 shaded UCs): UC04, UC06, UC07, UC09, UC10, UC11 — orchestrated internally by CompanionAgent, CareCoordinatorAgent & SafeReturnAgent via SafetyGateway and MCPClient.
-  **<<system>>** secondary actors: External systems reached via MCP servers (Home IoT & INGAT Band, Memory Clinic System, External Health Records System).
+  **<<system>>** secondary actors: External systems reached via MCP servers (Home IoT & INGAT Band, Memory Clinic System). Cognitive health records are managed internally by CognitiveHealthRecordsMCP.
 endlegend
 @enduml

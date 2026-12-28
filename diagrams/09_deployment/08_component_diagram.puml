@@ -76,12 +76,10 @@ interface "IHomeIoTSafety" as IHS
 
 ' Required interfaces (socket) toward External Systems
 interface "IClinicAPI" as IClinicExt
-interface "IEHRAPI" as IEHRExt
 interface "IIoTTelemetry" as IIoTExt
 
 package "External Systems" as EXT_PKG {
   component "Memory Clinic System" as ClinicSys <<external>>
-  component "External Health\nRecords System" as EHRSys <<external>>
   component "Home IoT &\nINGAT Band" as IoTSys <<external>>
 }
 
@@ -95,11 +93,10 @@ TabletUI -[hidden]right- MobileUI
 MobileUI -[hidden]right- WebUI
 CompAgent -[hidden]right- CoordAgent
 CoordAgent -[hidden]right- SafeAgent
-MCPClient -[hidden]right- Gate
+Gate -[hidden]right- MCPClient
 ClinicMCP -[hidden]right- CogMCP
 CogMCP -[hidden]right- IoTMCP
-ClinicSys -[hidden]right- EHRSys
-EHRSys -[hidden]right- IoTSys
+ClinicSys -[hidden]right- IoTSys
 DB -[hidden]right- Redis
 
 ' UI -> Agents / SafetyGateway
@@ -111,38 +108,34 @@ MobileUI --> Gate : <<HTTPS>>
 WebUI --> CoordAgent : <<HTTPS>>
 WebUI --> Gate : <<HTTPS>>
 
-' Agents -> MCPClient & SafetyGateway
-CompAgent --> MCPClient : <<MCP / JSON-RPC>>
-CoordAgent --> MCPClient : <<MCP / JSON-RPC>>
-SafeAgent --> MCPClient : <<MCP / JSON-RPC>>
-CompAgent --> Gate : policy check
-CoordAgent --> Gate : consent / UC15
-SafeAgent --> Gate : consent / UC15
-Gate --> MCPClient : authorised call
+' ALL agent tool/resource calls pass through SafetyGateway before MCPClient (no bypass path)
+CompAgent --> Gate : 7-check policy\n& consent check
+CoordAgent --> Gate : 7-check policy,\nconsent / UC15
+SafeAgent --> Gate : 7-check policy,\nconsent / UC15
+Gate --> MCPClient : authorised\n<<MCP / JSON-RPC>>
 
-' MCPClient requires --( and MCP Servers provide )--
+' MCPClient requires --( and MCP Servers provide (lollipop)
 MCPClient --( ICB
 MCPClient --( ICR
 MCPClient --( IHS
-ICB )-- ClinicMCP
-ICR )-- CogMCP
-IHS )-- IoTMCP
+ClinicMCP -- ICB
+CogMCP -- ICR
+IoTMCP -- IHS
 
-' MCP Servers require external system interfaces
+' MCP Servers require external system interfaces; External Systems provide
 ClinicMCP --( IClinicExt
-CogMCP --( IEHRExt
 IoTMCP --( IIoTExt
-IClinicExt --() ClinicSys
-IEHRExt --() EHRSys
-IIoTExt --() IoTSys
+ClinicSys -- IClinicExt
+IoTSys -- IIoTExt
 
-' Persistence & Token / Event Store (matched top-to-bottom = zero crossings!)
-CogMCP --> DB : assessments & reports
+' Persistence & Token / Event Store
+CogMCP --> DB : cognitive records,\nassessments & reports
 IoTMCP --> Redis : live telemetry events
 Gate --> DB : audit & policy logs
 Gate --> Redis : single-use HITL tokens
 
 legend bottom
-  **UML 2.5 Notation:**  () = Provided Interface (lollipop)  |  --( = Required Interface (socket)  |  <<agent>> = Autonomous AI Agent (internal)  |  <<mcp>> = Model Context Protocol Server
+  **UML 2.5 Notation:**  () = Provided Interface (lollipop, e.g. ""ClinicMCP -- ICB"")  |  ""--("" = Required Interface (socket)  |  <<agent>> = Autonomous AI Agent (internal)  |  <<mcp>> = Model Context Protocol Server
+  Every MCP tool/resource call passes through **SafetyGateway** before **MCPClient**. Cognitive health records reside internally on **CognitiveHealthRecordsMCP** (PostgreSQL/TimescaleDB).
 endlegend
 @enduml

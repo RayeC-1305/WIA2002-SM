@@ -22,9 +22,17 @@ Agent -> Agent : planNextAction()
 activate Agent #DBEAFE
 deactivate Agent
 
-Agent -> Gate : verifyConsent()
+Agent -> Gate : verifyConsent(records://recipients/{id}/consents)
 activate Gate
 hnote over Gate : Evaluating
+Gate -> MCP : readResource(records://recipients/{id}/consents)
+activate MCP
+MCP -> Server : getResource()
+activate Server
+Server --> MCP : activeConsents
+deactivate Server
+MCP --> Gate : activeConsents
+deactivate MCP
 Gate --> Agent : consentValid
 hnote over Gate : Audited
 deactivate Gate
@@ -32,14 +40,14 @@ deactivate Gate
 Agent -> Agent : invokeTool()
 activate Agent #DBEAFE
 deactivate Agent
-Agent -> Gate : verifySafetyPolicy(cognitive://assessments/recent, Read-Only)
+Agent -> Gate : verifySafetyPolicy(records://recipients/{id}/assessments, Read-Only)
 activate Gate
 hnote over Gate : Evaluating
-Gate -> MCP : readResource(cognitive://assessments/recent)
+Gate -> MCP : readResource(records://recipients/{id}/assessments)
 activate MCP
 MCP -> Server : getResource()
 activate Server
-note over Server : Reads :CognitiveAssessment\n(External Health Records System)
+note over Server : Reads :CognitiveAssessment\nfrom CognitiveHealthRecordsMCP
 Server --> MCP : assessmentSeries
 deactivate Server
 MCP --> Gate : assessmentSeries
@@ -48,48 +56,39 @@ hnote over Gate : Audited
 Gate --> Agent : assessmentSeries
 deactivate Gate
 
-loop Compute rolling mean vs baseline
-  Agent -> Agent : evaluateResult()
-  activate Agent #DBEAFE
-  deactivate Agent
-end
+Agent -> Gate : verifySafetyPolicy(get_cognitive_trend, Low)
+activate Gate
+hnote over Gate : Evaluating
+Gate -> MCP : callTool(CognitiveHealthRecordsMCP, get_cognitive_trend, args)
+activate MCP
+MCP -> Server : executeTool()
+activate Server
+Server --> MCP : trendMetrics
+deactivate Server
+MCP --> Gate : trendMetrics
+deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : trendMetrics
+deactivate Gate
+
+Agent -> Agent : evaluateResult()
+activate Agent #DBEAFE
+deactivate Agent
 
 alt Significant drift detected vs baseline
-  Agent -> Gate : verifySafetyPolicy(flag_cognitive_drift, Medium)
-  activate Gate
-  hnote over Gate : Evaluating
-  Gate -> MCP : callTool(CognitiveHealthRecordsMCP, flag_cognitive_drift, args)
-  activate MCP
-  MCP -> Server : executeTool()
-  activate Server
-  note over Server : :CognitiveAssessment -> DriftDetected
-  Server --> MCP : driftFlagged
-  deactivate Server
-  MCP --> Gate : driftFlagged
-  deactivate MCP
-  hnote over Gate : Audited
-  Gate --> Agent : driftFlagged
-  deactivate Gate
+  Agent -> Agent : flagDrift()
+  activate Agent #DBEAFE
+  deactivate Agent
+  note right of Agent : Internal operation:\n:CognitiveAssessment -> DriftDetected
   Agent -> UI : displayTrendAlert()
   activate UI
   UI --> CG : notifyCognitiveDrift
   deactivate UI
 else Within normal baseline range
-  Agent -> Gate : verifySafetyPolicy(save_trend_summary, Medium)
-  activate Gate
-  hnote over Gate : Evaluating
-  Gate -> MCP : callTool(CognitiveHealthRecordsMCP, save_trend_summary, args)
-  activate MCP
-  MCP -> Server : executeTool()
-  activate Server
-  note over Server : :CognitiveAssessment -> Normal;\n:WeeklyReport updated
-  Server --> MCP : summaryUpdated
-  deactivate Server
-  MCP --> Gate : summaryUpdated
-  deactivate MCP
-  hnote over Gate : Audited
-  Gate --> Agent : summaryUpdated
-  deactivate Gate
+  Agent -> Agent : saveTrendSummary()
+  activate Agent #DBEAFE
+  deactivate Agent
+  note right of Agent : Internal operation:\n:CognitiveAssessment -> Normal;\n:WeeklyReport updated
 end
 
 deactivate Agent

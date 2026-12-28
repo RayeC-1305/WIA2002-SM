@@ -18,5 +18,5 @@ rectangle "INGAT System — Module 4: Wandering & Safe-Return" {
 }
 actor "Home IoT &\nINGAT Band" as IOT <<system>>
 UC10 -- IOT
-UC10 ..> UC11 : <<include>>
+UC11 ..> UC10 : <<extend>>
 @enduml

@@ -15,10 +15,12 @@ skinparam usecase<<agent-driven>> {
 actor "Caregiver" as CG
 actor "Vetted Volunteer" as VV
 rectangle "INGAT System — Module 4: Wandering & Safe-Return" {
+  usecase "UC10: Detect Wandering" as UC10 <<agent-driven>>
   usecase "UC11: Coordinate Search" as UC11 <<agent-driven>>
   usecase "UC15: Confirm High-Risk Action" as UC15
 }
 CG -- UC11
 UC11 -- VV
+UC11 ..> UC10 : <<extend>>
 UC15 ..> UC11 : <<extend>>
 @enduml

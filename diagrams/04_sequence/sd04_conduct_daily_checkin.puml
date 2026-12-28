@@ -62,20 +62,20 @@ end
 Agent -> Agent : invokeTool()
 activate Agent #DBEAFE
 deactivate Agent
-Agent -> Gate : verifySafetyPolicy(log_checkin, Medium)
+Agent -> Gate : verifySafetyPolicy(start_session, Medium)
 activate Gate
 hnote over Gate : Evaluating
 note right of Gate : 7-check pipeline (auth, allow-list,\nschema, injection, consent, audit)
-Gate -> MCP : callTool(CognitiveHealthRecordsMCP, log_checkin, args)
+Gate -> MCP : callTool(CognitiveHealthRecordsMCP, start_session, args)
 activate MCP
 MCP -> Server : executeTool()
 activate Server
-Server --> MCP : checkinResult
+Server --> MCP : sessionStarted
 deactivate Server
-MCP --> Gate : checkinResult
+MCP --> Gate : sessionStarted
 deactivate MCP
 hnote over Gate : Audited
-Gate --> Agent : checkinResult
+Gate --> Agent : sessionStarted
 deactivate Gate
 
 Agent -> Agent : evaluateResult()
@@ -91,17 +91,17 @@ UI --> CR : spokenReply
 deactivate UI
 
 opt Care Recipient accepts optional game
-  ref over CR, Sess : sd UC05: Play Cognitive Game (<<extend>>)
+  ref over CR, Sess : sd UC05: Play Cognitive Game (<<extend>>)\n[returns game score; does NOT complete session]
 end
 
-Agent -> Gate : verifySafetyPolicy(save_assessment, Medium)
+Agent -> Gate : verifySafetyPolicy(record_assessment, Medium)
 activate Gate
 hnote over Gate : Evaluating
-Gate -> MCP : callTool(CognitiveHealthRecordsMCP, save_assessment, args)
+Gate -> MCP : callTool(CognitiveHealthRecordsMCP, record_assessment, args)
 activate MCP
 MCP -> Server : executeTool()
 activate Server
-note over Server : Updates :CognitiveAssessment (Recorded)
+note over Server : Updates :CognitiveAssessment (Recorded)\n(after optional UC05 game)
 Server --> MCP : assessmentSaved
 deactivate Server
 MCP --> Gate : assessmentSaved
@@ -113,6 +113,7 @@ deactivate Gate
 Agent -> Sess : completeSession()
 activate Sess
 hnote over Sess : Completed
+note right of Sess : Session completed ONCE\n(after record_assessment)
 Sess --> Agent : sessionClosed
 deactivate Sess
 deactivate Agent

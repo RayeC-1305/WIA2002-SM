@@ -25,10 +25,10 @@ deactivate Agent
 Agent -> Agent : invokeTool()
 activate Agent #DBEAFE
 deactivate Agent
-Agent -> Gate : verifySafetyPolicy(find_screening_slots, Low)
+Agent -> Gate : verifySafetyPolicy(find_slots, Low)
 activate Gate
 hnote over Gate : Evaluating
-Gate -> MCP : callTool(ClinicBookingMCP, find_screening_slots, args)
+Gate -> MCP : callTool(ClinicBookingMCP, find_slots, args)
 activate MCP
 MCP -> Server : executeTool()
 activate Server
@@ -50,7 +50,7 @@ ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<include>>)
 note right of Gate : {24h approval window;\nUC15 issues single-use token only after approval}
 
 alt Approved within 24h (signedToken issued)
-  Agent -> Gate : executeWithToken(book_screening_slot, signedToken)
+  Agent -> Gate : executeWithToken(book_appointment, signedToken)
   activate Gate
   hnote over Gate : Evaluating
   note right of Gate : 7-check pipeline: validates &\nconsumes single-use token once at execution
@@ -58,7 +58,7 @@ alt Approved within 24h (signedToken issued)
   activate Gate #DBEAFE
   deactivate Gate
   hnote over Gate : Validated
-  Gate -> MCP : callTool(ClinicBookingMCP, book_screening_slot, args)
+  Gate -> MCP : callTool(ClinicBookingMCP, book_appointment, args)
   activate MCP
   MCP -> Server : executeTool()
   activate Server

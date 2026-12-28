@@ -22,6 +22,6 @@ repeat
     :Play Encouraging Feedback;
   endif
 repeat while (More Prompts Remaining?) is ([Yes]) not ([No])
-:Complete Session (Completed);
+:Return Game Score to UC04\n(UC04 calls record_assessment & completes session once);
 stop
 @enduml

@@ -34,11 +34,21 @@ alt Valid credentials
   hnote over Acc : Authenticated
   Ctrl --> UI : authSuccess
   UI --> User : showDashboard()
-else Invalid credentials or max retries exceeded
+else Invalid credentials
   Acc --> Ctrl : credentialsInvalid
-  hnote over Acc : Locked
-  Ctrl --> UI : authFailed
-  UI --> User : showLoginError()
+  Ctrl -> Ctrl : incrementFailedAttempts()
+  activate Ctrl #DBEAFE
+  deactivate Ctrl
+  alt Max attempts exceeded
+    Ctrl -> Acc : maxAttemptsExceeded()
+    hnote over Acc : Locked
+    Ctrl --> UI : accountLocked
+    UI --> User : showLoginError()
+  else Attempts remaining
+    hnote over Acc : LoggedOut
+    Ctrl --> UI : authFailed
+    UI --> User : showLoginError()
+  end
 end
 
 deactivate Acc
