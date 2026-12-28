@@ -2,6 +2,8 @@
 title System-Level Interaction Overview Diagram — INGAT End-to-End Flow
 skinparam shadowing false
 skinparam defaultFontName Arial
+skinparam nodesep 24
+skinparam ranksep 28
 skinparam ArrowColor #1B365D
 skinparam ActivityBackgroundColor #FFFFFF
 skinparam ActivityBorderColor #1B365D
@@ -10,87 +12,73 @@ start
 
 partition "1. Onboarding & Login" {
   if (Household Registered?) then ([No])
-    :<<ref>>\n**sd01: UC01 Register Household**;
-    :<<ref>>\n**sd03: UC03 Manage Consent**;
+    :<<ref>> **sd01: UC01 Register Household**;
+    :<<ref>> **sd03: UC03 Manage Consent**;
   else ([Yes])
   endif
-  :<<ref>>\n**sd02: UC02 Log In**;
+  :<<ref>> **sd02: UC02 Log In** (MFA via Keycloak);
   if (User Role?) then ([System Administrator])
-    :<<ref>>\n**sd14: UC14 Manage Agent Policies & Audit**;
+    :<<ref>> **sd14: UC14 Manage Agent Policies & Audit**;
     stop
-  else ([Caregiver / Care Recipient / Clinician / Volunteer])
+  else ([Caregiver / Recipient / Clinician / Volunteer])
   endif
 }
 
 partition "2. Concurrent Care & Continuous Wandering Monitoring" {
   fork
-    :<<ref>>\n**sd04: UC04 Conduct Daily Check-in**\n(CompanionAgent via SafetyGateway, <= 2s Voice Reply SLA);
-    if (Risk Phrase Detected?) then ([Yes])
-      :Halt Check-in ONLY (CrisisHalted),\nAlert Family (RiskPhraseDetected)\n& Show Emergency Hotlines;
+    :<<ref>> **sd04: UC04 Daily Check-in**\n(start_session -> greeting, <= 2s reply);
+    if (Risk Phrase?) then ([Yes])
+      :Halt Check-in ONLY (CrisisHalted)\nRiskPhraseDetected -> CareCoordinatorAgent\n-> notify_caregiver + Show Hotlines;
       detach
     else ([No])
-      if (Accepts Cognitive Game?) then ([Yes])
-        :<<ref>>\n**sd05: UC05 Play Cognitive Game**\n(returns score; UC04 saves & closes once);
+      if (Play Game?) then ([Yes])
+        :<<ref>> **sd05: UC05 Cognitive Game**\n(returns score to UC04);
       else ([No])
       endif
-      :record_assessment() & completeSession() once\n[publish AssessmentReady -> CareCoordinatorAgent];
+      :record_assessment() & completeSession() once\n[AssessmentReady -> CareCoordinatorAgent];
     endif
   fork again
-    :<<ref>>\n**sd08: UC08 Manage Medication**;
+    :<<ref>> **sd08: UC08 Manage Medication**\n(savePlan internal + log_medication_event);
   fork again
-    :<<ref>>\n**sd06: UC06 Analyse Cognitive Trend**\n(CareCoordinatorAgent via CognitiveHealthRecordsMCP);
-    :<<ref>>\n**sd09: UC09 Receive Weekly Report**;
-    :<<ref>>\n**sd13: UC13 Review Patient Report** (Clinician);
-    if (Significant Drift Detected?) then ([Yes])
-      :<<ref>>\n**sd07: UC07 Book Memory Screening**\n(includes **sd15: UC15** — single call, 24h expiry;\noptional share_report_with_clinic / reschedule / cancel);\n[WanderingRiskRaised -> SafeReturnAgent if nocturnal];
+    :<<ref>> **sd06: UC06 Analyse Cognitive Trend**;
+    :<<ref>> **sd09: UC09 Receive Weekly Report**;
+    :<<ref>> **sd13: UC13 Review Patient Report**\n(internal recordScreeningOutcome);
+    if (Drift Detected?) then ([Yes])
+      :<<ref>> **sd07: UC07 Book Screening**\n(includes **sd15: UC15** — single call;\ngenerate + share report / reschedule / cancel)\n[WanderingRiskRaised if nocturnal];
     else ([No])
     endif
   fork again
-    :<<ref>>\n**sd10: UC10 Detect Wandering**\n(SafeReturnAgent via SafetyGateway, <= 90s from door-open);
-    if (Wandering Confirmed?) then ([No])
+    :<<ref>> **sd10: UC10 Detect Wandering**\n(Digital Twin, <= 90s; offline SMS failsafe);
+    if (Confirmed?) then ([No])
       :Return to Monitoring;
     else ([Yes — <<extend>>])
-      :<<ref>>\n**sd11: UC11 Coordinate Search**\n(Parallel play_audio + notify_caregiver <= 120s from door-open);
-      if (Person Confirmed Safe?) then ([Yes])
-        :close_incident() [IncidentClosed -> CareCoordinatorAgent];
-      else ([No — Escalate])
+      :<<ref>> **sd11: UC11 Coordinate Search**\n(parallel play_audio + notify_caregiver <= 120s);
+      if (Confirmed Safe?) then ([Yes])
+        :close_incident() [IncidentClosed];
+      else ([No — Still Missing])
         repeat
-          if (Caregiver Responds?\n[<= 300s from door-open]) then ([Handles Directly])
-            :Caregiver Acknowledges Incident;
+          if (Caregiver Action?) then ([Handles Directly])
             if (Confirmed Safe?) then ([Yes])
-              :close_incident() [IncidentClosed -> CareCoordinatorAgent];
+              :close_incident() [IncidentClosed];
               stop
             else ([No — Still Missing])
-              :Keep OPEN (NO auto-dispatch after ack);\nRe-prompt Caregiver, Offer UC15 & Show 999 Guidance;
+              :Keep OPEN (NO auto-dispatch after ack)\nRe-prompt, Offer UC15 & 999 Guidance;
             endif
-          elseif (Caregiver Responds?\n[Requests Escalation]) then ([Yes — UC15])
-            :<<ref>>\n**sd15: UC15 Confirm High-Risk Action**\n(<<extend>>, token issued on approval);
+          elseif (Requests Escalation?) then ([Yes — UC15])
+            :<<ref>> **sd15: UC15 Confirm**\n(token issued on approval);
             if (Approved?) then ([Yes])
-              :alert_volunteers() (max 1x)\n<<ref>> **sd12: UC12 Respond to Search Request**;
-              if (Person Found Safe?) then ([Yes])
-                :Revoke Access, close_incident()\n[IncidentClosed -> CareCoordinatorAgent];
-                stop
-              else ([No — Unsuccessful Search])
-                :Show 999 Guidance + Interactive UC15\nfor create_police_report_pack (Never Auto-Contact);\nKeep Incident OPEN & Keep Alerting Until Safe;
-              endif
+              :<<ref>> **sd11a: Volunteer Search**\n(max 1x alert_volunteers + **sd12**);\nif unlocated -> **sd11b: Police Escalation**\n(interactive UC15 + 999; stays OPEN);
             else ([No — Declined])
-              :Keep Incident OPEN, Continue Alerting & Show 999;
+              :Keep OPEN, Alert & Show 999;
             endif
-          else ([No response by 300s from door-open])
-            :Check Pre-Consent (SafetyGateway)\n(Replaces token ONLY for alert_volunteers);
-            if (Pre-Consent Granted?) then ([Yes])
-              :alert_volunteers() (<= 300s, max 1x)\n<<ref>> **sd12: UC12 Respond to Search Request**;
-              if (Person Found Safe?) then ([Yes])
-                :Revoke Access, close_incident()\n[IncidentClosed -> CareCoordinatorAgent];
-                stop
-              else ([No — Unsuccessful Search])
-                :Show 999 Guidance + Interactive UC15\nfor create_police_report_pack (Never Auto-Contact);\nKeep Incident OPEN & Keep Alerting Until Safe;
-              endif
-            else ([No — Missing Consent])
-              :Keep Incident OPEN, Keep Alerting & Show 999;
+          else ([No response <= 300s])
+            if (Pre-Consent OK?) then ([Yes])
+              :<<ref>> **sd11a: Volunteer Search**\n(pre-consent for alert_volunteers only)\n+ **sd12** / **sd11b** if unlocated;
+            else ([No — Missing])
+              :Keep OPEN, Alert & Show 999;
             endif
           endif
-        repeat while (Person Still Missing?) is ([Yes — Loop]) not ([Confirmed Safe])
+        repeat while (Still Missing?) is ([Yes]) not ([Confirmed Safe])
       endif
     endif
   end fork

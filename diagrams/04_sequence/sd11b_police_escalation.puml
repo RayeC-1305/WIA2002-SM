@@ -1,0 +1,65 @@
+@startuml
+mainframe sd11b: Police Escalation (Tier 4)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "Caregiver" as CG
+boundary ":MobileAppUI" as UI
+participant ":SafeReturnAgent" as Agent <<agent>>
+control ":SafetyGateway" as Gate
+entity ":ConfirmationToken" as Tok
+control ":MCPClient" as MCP
+participant ":HomeIoTSafetyMCP" as Server <<mcp>>
+
+note over Agent, Server : Entered from sd11a when search is unsuccessful.\n**NEVER contacts police automatically.**\nShows 999 guidance and requires interactive family confirmation.
+
+activate Agent
+hnote over Agent : Tier4_PoliceEscalation
+
+Agent -> UI : display999Guidance()
+activate UI
+UI --> CG : showDial999Guidance
+deactivate UI
+
+ref over CG, Gate : sd UC15: Confirm High-Risk Action\n(create_police_report_pack, High)
+
+alt Family interactively approves police pack (policeToken issued)
+  Agent -> Gate : executeWithToken(create_police_report_pack, policeToken)
+  activate Gate
+  hnote over Gate : Evaluating
+  Gate -> Tok : validateAndConsume()
+  activate Tok
+  Tok --> Gate : tokenValid
+  deactivate Tok
+  hnote over Gate : Validated
+  Gate -> MCP : callTool(HomeIoTSafetyMCP, create_police_report_pack, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  note over Server : Generates missing person PDF dossier\nfor family use (does NOT auto-transmit)
+  Server --> MCP : pdfDossierRef
+  deactivate Server
+  MCP --> Gate : pdfDossierRef
+  deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : pdfDossierRef
+  deactivate Gate
+
+  Agent -> UI : displayPolicePackAnd999()
+  activate UI
+  UI --> CG : dossierReadyDial999
+  deactivate UI
+else Family declines or times out
+  note over Agent : No token issued;\ncontinue showing 999 guidance
+end
+
+note over Agent, UI : Incident remains **OPEN** & keeps alerting\nuntil the person is confirmed safe (close_incident).
+
+deactivate Agent
+@enduml

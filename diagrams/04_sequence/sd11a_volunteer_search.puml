@@ -1,0 +1,88 @@
+@startuml
+mainframe sd11a: Volunteer Search (Tier 3)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ArrowColor #1B365D
+skinparam LifeLineBorderColor #1B365D
+skinparam ParticipantBackgroundColor #EDF2F8
+skinparam ParticipantBorderColor #1B365D
+autonumber
+
+actor "Caregiver" as CG
+boundary ":MobileAppUI" as UI
+participant ":SafeReturnAgent" as Agent <<agent>>
+control ":SafetyGateway" as Gate
+entity ":ConfirmationToken" as Tok
+control ":MCPClient" as MCP
+participant ":HomeIoTSafetyMCP" as Server <<mcp>>
+
+note over Agent, Server : Entered from sd11 when approved via UC15 token\nOR pre-consented (<= 300s from door-open, no response).\n**Max 1 alert_volunteers broadcast per incident (NO retry loop).**
+
+activate Agent
+hnote over Agent : Tier3_VolunteerSearch
+
+alt Approved via UC15 (signedToken issued)
+  Agent -> Gate : executeWithToken(alert_volunteers, signedToken)
+  activate Gate
+  hnote over Gate : Evaluating
+  Gate -> Tok : validateAndConsume()
+  activate Tok
+  Tok --> Gate : tokenValid
+  deactivate Tok
+  hnote over Gate : Validated
+  Gate -> MCP : callTool(HomeIoTSafetyMCP, alert_volunteers, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  Server --> MCP : broadcastSent
+  deactivate Server
+  MCP --> Gate : broadcastSent
+  deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : broadcastSent
+  deactivate Gate
+else Pre-authorised consent (no response by 300s)
+  note right of Gate : Pre-consent may replace token\nONLY for alert_volunteers
+  Agent -> Gate : verifySafetyPolicy(alert_volunteers, preAuth)
+  activate Gate
+  hnote over Gate : Validated
+  Gate -> MCP : callTool(HomeIoTSafetyMCP, alert_volunteers, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  Server --> MCP : broadcastSent
+  deactivate Server
+  MCP --> Gate : broadcastSent
+  deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : broadcastSent
+  deactivate Gate
+end
+
+ref over UI, Server : sd UC12: Respond to Search Request
+
+alt Person confirmed found safe
+  Agent -> Gate : verifySafetyPolicy(close_incident, Medium)
+  activate Gate
+  Gate -> MCP : callTool(HomeIoTSafetyMCP, close_incident, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  note over Server : Revoke volunteer location access;\n:WanderingIncident.markResolved() -> closeIncident()
+  Server --> MCP : incidentClosed
+  deactivate Server
+  MCP --> Gate : incidentClosed
+  deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : incidentClosed
+  deactivate Gate
+  hnote over Agent : Closed
+  Agent ->> Agent : publish(IncidentClosed)
+  note right of Agent : Table 5.3 -> CareCoordinatorAgent
+else Unsuccessful search (still unlocated)
+  ref over CG, Server : sd11b: Police Escalation (Tier 4)
+end
+
+deactivate Agent
+@enduml

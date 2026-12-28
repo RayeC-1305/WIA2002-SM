@@ -1,6 +1,6 @@
 @startuml
 title Unified Class Diagram — INGAT System (BCE + Agentic AI & MCP Servers)
-left to right direction
+top to bottom direction
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -9,8 +9,8 @@ skinparam linetype ortho
 skinparam ArrowColor #1B365D
 skinparam ArrowFontSize 9
 skinparam ArrowFontColor #1B365D
-skinparam nodesep 28
-skinparam ranksep 72
+skinparam nodesep 22
+skinparam ranksep 46
 skinparam class {
   BackgroundColor #FFFFFF
   BorderColor #1B365D
@@ -429,38 +429,57 @@ package "Domain Entity Classes (13)" as PKG_E {
 }
 
 ' ============================================================
-' Vertical ordering inside each column (natural left->right flow without package wrapping!)
+' Balanced 2-Row Landscape Layout (reduces height for A4/A3 print)
 ' ============================================================
-SystemAdministrator -[hidden]right- Clinician
-Clinician -[hidden]right- Caregiver
-Caregiver -[hidden]right- VettedVolunteer
-VettedVolunteer -[hidden]right- CareRecipient
-CareRecipient -[hidden]right- HomeIoTAndBand
-HomeIoTAndBand -[hidden]right- MemoryClinicSystem
+' Top Row: Actors -> Boundaries -> Control & Agents
+SystemAdministrator -[hidden]down- Clinician
+Clinician -[hidden]down- Caregiver
+Caregiver -[hidden]down- VettedVolunteer
+VettedVolunteer -[hidden]down- CareRecipient
+CareRecipient -[hidden]down- HomeIoTAndBand
+HomeIoTAndBand -[hidden]down- MemoryClinicSystem
 
-WebPortalUI -[hidden]right- MobileAppUI
-MobileAppUI -[hidden]right- ElderTabletUI
-ElderTabletUI -[hidden]right- IoTSensorInterface
+WebPortalUI -[hidden]down- MobileAppUI
+MobileAppUI -[hidden]down- ElderTabletUI
+ElderTabletUI -[hidden]down- IoTSensorInterface
 
-SafetyGateway -[hidden]right- OnboardingAuthController
-OnboardingAuthController -[hidden]right- CareCoordinatorAgent
+OnboardingAuthController -[hidden]right- SafetyGateway
 CareCoordinatorAgent -[hidden]right- CompanionAgent
 CompanionAgent -[hidden]right- SafeReturnAgent
-SafeReturnAgent -[hidden]right- Agent
+SafetyGateway -[hidden]down- Agent
 Agent -[hidden]right- Goal
+OnboardingAuthController -[hidden]down- CareCoordinatorAgent
 
+' Bottom Row: MCP Servers (left) + Domain Entities in 3 sub-columns (right)
 MCPClient -[hidden]right- MCPServer
-MCPServer -[hidden]right- ClinicBookingMCP
+MCPServer -[hidden]down- ClinicBookingMCP
 ClinicBookingMCP -[hidden]right- CognitiveHealthRecordsMCP
 CognitiveHealthRecordsMCP -[hidden]right- HomeIoTSafetyMCP
-HomeIoTSafetyMCP -[hidden]right- Tool
-Tool -[hidden]right- Resource
+MCPServer -[hidden]right- Tool
+Tool -[hidden]down- Resource
 
-' Force clean 5-column horizontal order without crossing package frames
-UserProfile -[hidden]down- WebPortalUI
-MobileAppUI -[hidden]down- OnboardingAuthController
-Agent -[hidden]down- MCPClient
-MCPServer -[hidden]down- PolicyAndAuditLog
+PolicyAndAuditLog -[hidden]down- ConfirmationToken
+ConfirmationToken -[hidden]down- ConsentRecord
+ConsentRecord -[hidden]down- HouseholdAccount
+HouseholdAccount -[hidden]down- HomeEdgeHub
+
+ScreeningAppointment -[hidden]down- MedicationPlan
+MedicationPlan -[hidden]down- WeeklyReport
+WeeklyReport -[hidden]down- CognitiveAssessment
+
+CompanionSession -[hidden]down- WanderingIncident
+WanderingIncident -[hidden]down- INGATBand
+INGATBand -[hidden]down- RoutineModel
+
+PolicyAndAuditLog -[hidden]right- ScreeningAppointment
+ScreeningAppointment -[hidden]right- CompanionSession
+
+' Package-level anchors
+PKG_A -[hidden]right- PKG_B
+PKG_B -[hidden]right- PKG_C
+PKG_C -[hidden]down- PKG_E
+PKG_A -[hidden]down- PKG_MCP
+PKG_MCP -[hidden]right- PKG_E
 
 ' ============================================================
 ' Actor Inheritance
