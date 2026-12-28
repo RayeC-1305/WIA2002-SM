@@ -11,14 +11,14 @@ start
 :Emit Door / Motion / Geofence Telemetry;
 
 |SafeReturnAgent & SafetyGateway|
-:Receive Sensor Signal (Monitoring -> Verifying);
+:Receive Sensor Signal (T+0s door-open -> Verifying);
 repeat
   :Plan Next Step;
-  :Select & Invoke MCP Tool / Resource\n(iot://band/location / set_band_alert_state);
+  :Select Tool & Pass SafetyGateway\n(7-check pipeline: iot://band/location / set_band_alert_state);
   |HomeIoTSafetyMCP|
   :Read Latest Location / Update Band Alert State;
   |SafeReturnAgent & SafetyGateway|
-  :Evaluate Tool Result (Anomaly <= 90s SLA);
+  :Evaluate Tool Result (Anomaly <= 90s from door-open);
 repeat while (Decide Next Step — Goal Met?) is ([Goal Not Met]) not ([Goal Met])
 
 if (Wandering Confirmed <= 90s?) then ([No])

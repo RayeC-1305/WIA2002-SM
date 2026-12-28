@@ -38,13 +38,11 @@ alt Caregiver approves action
   activate Tok
   Tok --> Gate : signedToken
   deactivate Tok
-  Gate -> Tok : validateAndConsume()
-  activate Tok
-  Tok --> Gate : tokenValid
-  deactivate Tok
-  hnote over Gate : Validated
+  hnote over Gate : TokenIssued
+  note right of Gate : Issued ONLY after approval;\nconsumed ONCE by SafetyGateway\nat high-risk tool execution
 else Caregiver rejects or 24h timeout
   hnote over Gate : Rejected
+  note right of Gate : No token issued
 end
 
 deactivate UI

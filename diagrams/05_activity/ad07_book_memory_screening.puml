@@ -19,11 +19,11 @@ repeat
     :Review Approval Card & Submit Decision;
     |CareCoordinatorAgent & SafetyGateway|
     if (Approved Within 24h?) then ([No / Expired])
-      :Mark Appointment Expired (Expired);
+      :Mark Appointment Expired (No Token Issued);
       :Notify Caregiver Booking Not Confirmed;
       stop
-    else ([Yes])
-      :Validate Token & Invoke MCP Tool\n(book_screening_slot);
+    else ([Yes — Token Issued by UC15])
+      :Consume Single-Use Token at Execution\n& Invoke MCP Tool (book_screening_slot);
     endif
   else ([No — low-risk lookup])
     :Select & Invoke MCP Tool\n(find_screening_slots);

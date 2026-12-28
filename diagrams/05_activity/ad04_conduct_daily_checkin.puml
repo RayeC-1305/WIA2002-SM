@@ -14,14 +14,18 @@ start
 :Save Transcript & Screen Risk Phrases (Processing);
 if (Risk Phrase Detected?) then ([Yes])
   :Halt Session (CrisisHalted);
-  :Display Emergency Hotlines;
+  fork
+    :Alert Family Caregiver\n(RiskPhraseDetected);
+  fork again
+    :Display Emergency Hotlines;
+  end fork
   stop
 else ([No])
 endif
 
 repeat
   :Plan Next Step;
-  :Select & Invoke MCP Tool\n(log_checkin / save_assessment);
+  :Select Tool & Pass SafetyGateway\n(7-check pipeline: log_checkin / save_assessment);
   |CognitiveHealthRecordsMCP|
   :Execute Tool & Return Result;
   |CompanionAgent & SafetyGateway|

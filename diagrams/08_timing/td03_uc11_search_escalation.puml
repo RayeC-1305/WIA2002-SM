@@ -1,22 +1,25 @@
 @startuml
-title td03: UC11 Coordinate Search — 5 min Total Escalation SLA (@0 -> @300) (seconds)
+title td03: UC11 Coordinate Search — SLAs from Door-Open (@0s) (seconds)
 mode compact
 skinparam shadowing false
 skinparam defaultFontName Arial
 
 concise "WanderingIncident" as INC
+concise "INGATBand (Voice)" as BAND
 concise "Caregiver" as CG
 concise "Vetted Volunteer" as VV
 
 scale 60 as 140 pixels
 
 @0
-INC is "Tier1_VoicePrompt"
+INC is "Verifying (door-open)"
+BAND is "Idle"
 CG is "Idle"
 VV is "Idle"
 
 @90
-INC is "Tier2_CaregiverAlert"
+INC is "Confirmed (Tier1+2)"
+BAND is "PlayingPrompt"
 CG is "AlertSent"
 
 @120
@@ -24,11 +27,12 @@ CG is "Notified"
 
 @300
 INC is "Tier3_VolunteerSearch"
-VV is "Dispatched"
+VV is "BroadcastOnce"
 
 @540
 INC is "Resolved"
-CG is "Resolved"
+BAND is "Online"
+CG is "ConfirmedSafe"
 VV is "Found"
 
 @630
@@ -36,7 +40,9 @@ INC is "Closed"
 
 @720
 
-CG@0 <-> @120 : <= 2 min caregiver alert
-CG@120 <-> @300 : 3 min response window
-VV@0 <-> @300 : <= 5 min total escalation SLA
+INC@0 <-> @90 : <= 90s detection
+CG@0 <-> @120 : <= 120s caregiver alert
+CG@120 <-> @300 : 180s response window
+VV@0 <-> @300 : <= 300s volunteer broadcast (once)
+note bottom of BAND : Voice prompt & caregiver alert start in parallel at confirmation
 @enduml

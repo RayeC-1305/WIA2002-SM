@@ -20,7 +20,7 @@ endif
 
 repeat
   :Plan Next Step (Analysing);
-  :Select & Invoke MCP Tool / Resource\n(cognitive://assessments/recent,\nflag_cognitive_drift / save_trend_summary);
+  :Select Tool & Pass SafetyGateway (7-check pipeline)\n(cognitive://assessments/recent,\nflag_cognitive_drift / save_trend_summary);
   |CognitiveHealthRecordsMCP / EHR|
   :Return Assessment Data / Persist Outcome;
   |CareCoordinatorAgent & SafetyGateway|

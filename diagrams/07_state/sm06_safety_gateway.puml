@@ -9,14 +9,15 @@ skinparam state {
 }
 
 [*] --> Idle : initialised()
-Idle --> Evaluating : requestApproval() / verifyConsent() / updatePolicy()
+Idle --> Evaluating : requestApproval() / verifyConsent() /\nverifySafetyPolicy() / updatePolicy()
 
-Evaluating --> AwaitingApproval : displayApprovalCard() [HITL required]
-Evaluating --> Validated : verifySafetyPolicy() [policy passed]
+Evaluating --> AwaitingApproval : displayApprovalCard() [High risk, UC15 required]
+Evaluating --> Validated : verifySafetyPolicy() [Low/Med or pre-consent\nfor alert_volunteers ONLY]
 Evaluating --> Rejected : [policy or consent failed]
 
-AwaitingApproval --> Validated : validateAndConsume() [approved <= 24h]
+AwaitingApproval --> TokenIssued : issueToken() [approved <= 24h]
 AwaitingApproval --> Rejected : [declined or > 24h timeout]
+TokenIssued --> Validated : validateAndConsume() [once at execution]
 
 Validated --> Audited : appendEntry()
 Rejected --> Audited : appendEntry()

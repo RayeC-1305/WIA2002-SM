@@ -15,11 +15,11 @@ start
 if (Approve Within 24 Hours?) then ([Yes])
   :Submit Explicit Approval;
   |INGAT System|
-  :Issue Single-Use Confirmation Token;
-  :Validate & Consume Token (Validated);
+  :Issue Single-Use Confirmation Token\n(Issued only after approval);
+  :Return Token to Caller (TokenIssued)\n[Consumed once at tool execution];
 else ([No / Expired])
   |INGAT System|
-  :Reject Action Safely (Rejected);
+  :Reject Action Safely — No Token Issued (Rejected);
 endif
 
 :Append Immutable Audit Entry (Audited);

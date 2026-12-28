@@ -26,7 +26,7 @@ partition "2. Daily Companion & Cognitive Care Loop" {
   fork
     :<<ref>>\n**sd04: UC04 Conduct Daily Check-in**\n(CompanionAgent, <= 2s Voice Reply SLA);
     if (Risk Phrase Detected?) then ([Yes])
-      :Halt Session & Show Hotlines (CrisisHalted);
+      :Halt Session (CrisisHalted),\nAlert Family (RiskPhraseDetected)\n& Show Emergency Hotlines;
       stop
     else ([No])
       if (Accepts Cognitive Game?) then ([Yes])
@@ -52,20 +52,41 @@ partition "3. High-Risk Safety Gate (UC15)" {
 }
 
 partition "4. Wandering Detection & Safe-Return Escalation" {
-  :<<ref>>\n**sd10: UC10 Detect Wandering**\n(SafeReturnAgent via HomeIoTSafetyMCP, <= 90s SLA);
+  :<<ref>>\n**sd10: UC10 Detect Wandering**\n(SafeReturnAgent via SafetyGateway, <= 90s from door-open);
   if (Wandering Confirmed?) then ([No])
     :Return to Monitoring;
     stop
   else ([Yes])
-    :<<ref>>\n**sd11: UC11 Coordinate Search**\n(Tier1 -> Tier2 <= 2 min from detection);
-    if (Caregiver Responds?\n[5 min from detection / 3 min after alert]) then ([Yes — Escalation Requested])
-      :<<ref>>\n**sd15: UC15 Confirm High-Risk Action**\n(<<extend>>);
-      :<<ref>>\n**sd12: UC12 Respond to Search Request**\n(Tier3_VolunteerSearch);
-    else ([No response by 5 min from detection\n(3 min after caregiver alert)])
-      :Verify Pre-Authorised Consent\n(SafetyGateway);
-      :<<ref>>\n**sd12: UC12 Respond to Search Request**\n(Auto-Escalate <= 5 min total SLA);
+    :<<ref>>\n**sd11: UC11 Coordinate Search**\n(Parallel play_audio + notify_caregiver <= 120s from door-open);
+    if (Person Confirmed Safe?) then ([Yes])
+      :close_incident() (Closed);
+    else ([No — Escalate])
+      if (Caregiver Responds?\n[<= 300s from door-open]) then ([Yes — Escalation Requested])
+        :<<ref>>\n**sd15: UC15 Confirm High-Risk Action**\n(<<extend>>, token issued on approval);
+        if (Approved?) then ([Yes])
+          :alert_volunteers() (max 1x)\n<<ref>> **sd12: UC12 Respond to Search Request**;
+          if (Person Found Safe?) then ([Yes])
+            :Revoke Access & close_incident();
+          else ([No — Unsuccessful Search])
+            :Show 999 Guidance + Interactive UC15\nfor create_police_report_pack (Never Auto-Contact);\nKeep Incident OPEN & Keep Alerting;
+          endif
+        else ([No — Declined])
+          :Keep Incident OPEN & Keep Alerting;
+        endif
+      else ([No response by 300s from door-open])
+        :Check Pre-Consent (SafetyGateway)\n(Replaces token ONLY for alert_volunteers);
+        if (Pre-Consent Granted?) then ([Yes])
+          :alert_volunteers() (<= 300s, max 1x)\n<<ref>> **sd12: UC12 Respond to Search Request**;
+          if (Person Found Safe?) then ([Yes])
+            :Revoke Access & close_incident();
+          else ([No — Unsuccessful Search])
+            :Show 999 Guidance + Interactive UC15\nfor create_police_report_pack (Never Auto-Contact);\nKeep Incident OPEN & Keep Alerting;
+          endif
+        else ([No — Missing Consent])
+          :Keep Incident OPEN, Keep Alerting\n& Show 999 Guidance;
+        endif
+      endif
     endif
-    :markResolved() -> closeIncident();
   endif
 }
 

@@ -25,15 +25,21 @@ deactivate Agent
 Agent -> Agent : invokeTool()
 activate Agent #DBEAFE
 deactivate Agent
-Agent -> MCP : callTool(ClinicBookingMCP, find_screening_slots, args)
+Agent -> Gate : verifySafetyPolicy(find_screening_slots, Low)
+activate Gate
+hnote over Gate : Evaluating
+Gate -> MCP : callTool(ClinicBookingMCP, find_screening_slots, args)
 activate MCP
 MCP -> Server : executeTool()
 activate Server
 note over Server : Queries Memory Clinic System
 Server --> MCP : availableSlots
 deactivate Server
-MCP --> Agent : availableSlots
+MCP --> Gate : availableSlots
 deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : availableSlots
+deactivate Gate
 
 Agent -> Agent : evaluateResult()
 activate Agent #DBEAFE
@@ -41,29 +47,38 @@ deactivate Agent
 note over Agent : Creates :ScreeningAppointment (Drafted)
 
 ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<include>>)
-note right of Gate : {24h approval expiry;\nUC15 owns card, single-use token & audit}
+note right of Gate : {24h approval window;\nUC15 issues single-use token only after approval}
 
-alt Approved within 24h
-  Agent -> MCP : callTool(ClinicBookingMCP, book_screening_slot, signedToken)
-  activate MCP
-  MCP -> Gate : verifySafetyPolicy()
+alt Approved within 24h (signedToken issued)
+  Agent -> Gate : executeWithToken(book_screening_slot, signedToken)
   activate Gate
-  note right of Gate : Validates single-use token\nfrom UC15 before booking
-  Gate --> MCP : policyAndTokenValid
+  hnote over Gate : Evaluating
+  note right of Gate : 7-check pipeline: validates &\nconsumes single-use token once at execution
+  Gate -> Gate : validateAndConsume()
+  activate Gate #DBEAFE
   deactivate Gate
+  hnote over Gate : Validated
+  Gate -> MCP : callTool(ClinicBookingMCP, book_screening_slot, args)
+  activate MCP
   MCP -> Server : executeTool()
   activate Server
   note over Server : :ScreeningAppointment -> Booked
   Server --> MCP : bookingRef
   deactivate Server
-  MCP --> Agent : bookingRef
+  MCP --> Gate : bookingRef
   deactivate MCP
+  Gate -> Gate : recordAuditEntry()
+  activate Gate #DBEAFE
+  deactivate Gate
+  hnote over Gate : Audited
+  Gate --> Agent : bookingRef
+  deactivate Gate
   Agent -> UI : showConfirmation()
   activate UI
   UI --> CG : bookingConfirmed
   deactivate UI
 else Declined or 24h expired
-  note over Agent : :ScreeningAppointment -> Expired
+  note over Agent : No token issued;\n:ScreeningAppointment -> Expired
   Agent -> UI : showValidationError()
   activate UI
   UI --> CG : bookingExpiredOrDeclined

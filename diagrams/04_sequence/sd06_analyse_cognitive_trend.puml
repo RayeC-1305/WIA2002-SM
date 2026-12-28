@@ -32,15 +32,21 @@ deactivate Gate
 Agent -> Agent : invokeTool()
 activate Agent #DBEAFE
 deactivate Agent
-Agent -> MCP : readResource(cognitive://assessments/recent)
+Agent -> Gate : verifySafetyPolicy(cognitive://assessments/recent, Read-Only)
+activate Gate
+hnote over Gate : Evaluating
+Gate -> MCP : readResource(cognitive://assessments/recent)
 activate MCP
 MCP -> Server : getResource()
 activate Server
 note over Server : Reads :CognitiveAssessment\n(External Health Records System)
 Server --> MCP : assessmentSeries
 deactivate Server
-MCP --> Agent : assessmentSeries
+MCP --> Gate : assessmentSeries
 deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : assessmentSeries
+deactivate Gate
 
 loop Compute rolling mean vs baseline
   Agent -> Agent : evaluateResult()
@@ -49,29 +55,41 @@ loop Compute rolling mean vs baseline
 end
 
 alt Significant drift detected vs baseline
-  Agent -> MCP : callTool(CognitiveHealthRecordsMCP, flag_cognitive_drift, args)
+  Agent -> Gate : verifySafetyPolicy(flag_cognitive_drift, Medium)
+  activate Gate
+  hnote over Gate : Evaluating
+  Gate -> MCP : callTool(CognitiveHealthRecordsMCP, flag_cognitive_drift, args)
   activate MCP
   MCP -> Server : executeTool()
   activate Server
   note over Server : :CognitiveAssessment -> DriftDetected
   Server --> MCP : driftFlagged
   deactivate Server
-  MCP --> Agent : driftFlagged
+  MCP --> Gate : driftFlagged
   deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : driftFlagged
+  deactivate Gate
   Agent -> UI : displayTrendAlert()
   activate UI
   UI --> CG : notifyCognitiveDrift
   deactivate UI
 else Within normal baseline range
-  Agent -> MCP : callTool(CognitiveHealthRecordsMCP, save_trend_summary, args)
+  Agent -> Gate : verifySafetyPolicy(save_trend_summary, Medium)
+  activate Gate
+  hnote over Gate : Evaluating
+  Gate -> MCP : callTool(CognitiveHealthRecordsMCP, save_trend_summary, args)
   activate MCP
   MCP -> Server : executeTool()
   activate Server
   note over Server : :CognitiveAssessment -> Normal;\n:WeeklyReport updated
   Server --> MCP : summaryUpdated
   deactivate Server
-  MCP --> Agent : summaryUpdated
+  MCP --> Gate : summaryUpdated
   deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : summaryUpdated
+  deactivate Gate
 end
 
 deactivate Agent

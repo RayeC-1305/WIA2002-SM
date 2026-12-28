@@ -1,18 +1,20 @@
 @startuml
-title td02: UC10 Detect Wandering — Confirmation SLA (<= 90s) (seconds)
+title td02: UC10 Detect Wandering — Confirmation SLA (<= 90s from Door-Open) (seconds)
 skinparam shadowing false
 skinparam defaultFontName Arial
 
+robust "Door Sensor" as DOOR
 robust "INGATBand" as IOT
 robust "SafeReturnAgent" as AGENT
 robust "WanderingIncident" as INC
 
 @0
+DOOR is Open
 IOT is Online
 AGENT is Monitoring
 INC is Monitoring
 
-@10
+@5
 AGENT is Verifying
 INC is Verifying
 
@@ -23,5 +25,5 @@ INC is Confirmed
 
 @120
 
-INC@10 <-> @80 : 70s <= 90s wandering confirmation
+INC@0 <-> @80 : 80s <= 90s from door-open event
 @enduml

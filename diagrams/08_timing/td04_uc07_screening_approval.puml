@@ -27,6 +27,6 @@ GATE is "Audited"
 
 @36
 
-APPT@4 <-> @28 : 24h approval expiry window
-note bottom of GATE : Audit anchored immediately (< 1s, see td05)
+APPT@4 <-> @28 : 24h approval expiry window (no token issued if expired)
+note bottom of GATE : Token issued only on approval; consumed once at execution (< 1s audit, see td05)
 @enduml

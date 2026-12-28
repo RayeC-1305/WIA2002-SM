@@ -29,38 +29,56 @@ Gate --> Agent : consentValid
 hnote over Gate : Audited
 deactivate Gate
 
-Agent -> MCP : readResource(cognitive://weekly/aggregates)
+Agent -> Gate : verifySafetyPolicy(cognitive://weekly/aggregates, Read-Only)
+activate Gate
+hnote over Gate : Evaluating
+Gate -> MCP : readResource(cognitive://weekly/aggregates)
 activate MCP
 MCP -> Server : getResource()
 activate Server
 Server --> MCP : weeklyMetrics
 deactivate Server
-MCP --> Agent : weeklyMetrics
+MCP --> Gate : weeklyMetrics
 deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : weeklyMetrics
+deactivate Gate
 
 Agent -> Agent : evaluateResult()
 activate Agent #DBEAFE
 deactivate Agent
 
 alt Sufficient weekly check-in data
-  Agent -> MCP : callTool(CognitiveHealthRecordsMCP, save_weekly_report, args)
+  Agent -> Gate : verifySafetyPolicy(save_weekly_report, Medium)
+  activate Gate
+  hnote over Gate : Evaluating
+  Gate -> MCP : callTool(CognitiveHealthRecordsMCP, save_weekly_report, args)
   activate MCP
   MCP -> Server : executeTool()
   activate Server
   note over Server : :CognitiveAssessment -> Reported;\n:WeeklyReport saved
   Server --> MCP : reportSaved
   deactivate Server
-  MCP --> Agent : reportSaved
+  MCP --> Gate : reportSaved
   deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : reportSaved
+  deactivate Gate
 else Insufficient check-in data
-  Agent -> MCP : callTool(CognitiveHealthRecordsMCP, save_partial_report, args)
+  Agent -> Gate : verifySafetyPolicy(save_partial_report, Medium)
+  activate Gate
+  hnote over Gate : Evaluating
+  Gate -> MCP : callTool(CognitiveHealthRecordsMCP, save_partial_report, args)
   activate MCP
   MCP -> Server : executeTool()
   activate Server
   Server --> MCP : partialReportSaved
   deactivate Server
-  MCP --> Agent : partialReportSaved
+  MCP --> Gate : partialReportSaved
   deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : partialReportSaved
+  deactivate Gate
 end
 
 Agent -> UI : displayWeeklyReport()
@@ -72,14 +90,20 @@ activate CG
 CG -> UI : openWeeklyReport()
 UI -> Agent : getWeeklyReport()
 activate Agent
-Agent -> MCP : readResource(reports://weekly/latest)
+Agent -> Gate : verifySafetyPolicy(reports://weekly/latest, Read-Only)
+activate Gate
+hnote over Gate : Evaluating
+Gate -> MCP : readResource(reports://weekly/latest)
 activate MCP
 MCP -> Server : getResource()
 activate Server
 Server --> MCP : reportData
 deactivate Server
-MCP --> Agent : reportData
+MCP --> Gate : reportData
 deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : reportData
+deactivate Gate
 Agent --> UI : reportData
 deactivate Agent
 UI --> CG : showDashboard()
@@ -88,14 +112,20 @@ opt Export report as PDF
   CG -> UI : requestPdfExport()
   UI -> Agent : exportReportPdf()
   activate Agent
-  Agent -> MCP : callTool(CognitiveHealthRecordsMCP, export_report_pdf, args)
+  Agent -> Gate : verifySafetyPolicy(export_report_pdf, Medium)
+  activate Gate
+  hnote over Gate : Evaluating
+  Gate -> MCP : callTool(CognitiveHealthRecordsMCP, export_report_pdf, args)
   activate MCP
   MCP -> Server : executeTool()
   activate Server
   Server --> MCP : pdfFile
   deactivate Server
-  MCP --> Agent : pdfFile
+  MCP --> Gate : pdfFile
   deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : pdfFile
+  deactivate Gate
   Agent --> UI : pdfFile
   deactivate Agent
   UI --> CG : showConfirmation()

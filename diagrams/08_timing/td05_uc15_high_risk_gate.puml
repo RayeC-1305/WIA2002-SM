@@ -7,7 +7,7 @@ robust "SafetyGateway" as GATE
 robust "ConfirmationToken" as TOK
 robust "PolicyAndAuditLog" as LOG
 
-scale 1 as 120 pixels
+scale 1 as 180 pixels
 
 @0
 GATE is Idle
@@ -20,6 +20,10 @@ TOK is None
 
 @2
 GATE is AwaitingApproval
+TOK is None
+
+@3
+GATE is TokenIssued
 TOK is Issued
 
 @4
@@ -35,6 +39,6 @@ LOG is Anchored
 GATE is Idle
 LOG is Idle
 
-TOK@2 <-> @4 : Single-use atomic validation
-LOG@4 <-> @5 : Immutable audit anchoring
+TOK@3 <-> @4 : Issued on approval;\nconsumed once at execution
+LOG@4 <-> @5 : Immutable audit\nanchoring
 @enduml

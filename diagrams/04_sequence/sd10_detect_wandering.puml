@@ -12,12 +12,14 @@ autonumber
 actor "Home IoT &\nINGAT Band" as IOT <<system>>
 boundary ":IoTSensorInterface" as Ifc
 participant ":SafeReturnAgent" as Agent <<agent>>
+control ":SafetyGateway" as Gate
 control ":MCPClient" as MCP
 participant ":HomeIoTSafetyMCP" as Server <<mcp>>
 entity ":WanderingIncident" as Inc
 
 hnote over Inc : Monitoring
 IOT -> Ifc : receiveSensorSignal()
+note right of IOT : {T+0s: door-open event}
 activate Ifc
 Ifc -> Agent : evaluateWanderingRisk()
 deactivate Ifc
@@ -27,19 +29,25 @@ hnote over Inc : Verifying
 Agent -> Agent : planNextAction()
 activate Agent #DBEAFE
 deactivate Agent
-Agent -> MCP : readResource(iot://band/location)
+Agent -> Gate : verifySafetyPolicy(iot://band/location, Read-Only)
+activate Gate
+hnote over Gate : Evaluating
+Gate -> MCP : readResource(iot://band/location)
 activate MCP
 MCP -> Server : getResource()
 activate Server
 Server --> MCP : latestLocation
 deactivate Server
-MCP --> Agent : latestLocation
+MCP --> Gate : latestLocation
 deactivate MCP
+hnote over Gate : Audited
+Gate --> Agent : latestLocation
+deactivate Gate
 
 Agent -> Agent : evaluateResult()
 activate Agent #DBEAFE
 deactivate Agent
-note right of Agent : {<= 90s wandering confirmation SLA}
+note right of Agent : {<= 90s from door-open\nwandering confirmation SLA}
 
 alt Anomaly below threshold (normal routine)
   hnote over Inc : Monitoring
@@ -56,15 +64,21 @@ else Confirmed wandering event
   Agent -> Agent : invokeTool()
   activate Agent #DBEAFE
   deactivate Agent
-  Agent -> MCP : callTool(HomeIoTSafetyMCP, set_band_alert_state, args)
+  Agent -> Gate : verifySafetyPolicy(set_band_alert_state, Medium)
+  activate Gate
+  hnote over Gate : Evaluating
+  Gate -> MCP : callTool(HomeIoTSafetyMCP, set_band_alert_state, args)
   activate MCP
   MCP -> Server : executeTool()
   activate Server
   note over Server : :INGATBand -> AlertActive
   Server --> MCP : alertStateActive
   deactivate Server
-  MCP --> Agent : alertStateActive
+  MCP --> Gate : alertStateActive
   deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : alertStateActive
+  deactivate Gate
 
   ref over Agent, Inc : sd UC11: Coordinate Search (<<include>>)
 end

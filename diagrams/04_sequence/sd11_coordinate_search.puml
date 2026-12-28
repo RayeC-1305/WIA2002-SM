@@ -16,160 +16,247 @@ control ":SafetyGateway" as Gate
 control ":MCPClient" as MCP
 participant ":HomeIoTSafetyMCP" as Server <<mcp>>
 
+note over Agent, Server : T+0s = door-open (detection <= 90s, see sd10).\nEvery MCP call passes SafetyGateway before MCPClient.
+
 activate Agent
 Agent -> Agent : planNextAction()
 activate Agent #DBEAFE
 deactivate Agent
-hnote over Agent : Tier1_VoicePrompt
-Agent -> Agent : triggerVoicePrompt()
-activate Agent #DBEAFE
-deactivate Agent
-Agent -> MCP : callTool(HomeIoTSafetyMCP, trigger_voice_prompt, args)
-activate MCP
-MCP -> Server : executeTool()
-activate Server
-Server --> MCP : promptPlayed
-deactivate Server
-MCP --> Agent : promptPlayed
-deactivate MCP
+
+par Parallel voice prompt & caregiver alert
+  hnote over Agent : Tier1_VoicePrompt
+  Agent -> Gate : verifySafetyPolicy(play_audio, Medium)
+  activate Gate
+  hnote over Gate : Evaluating
+  Gate -> MCP : callTool(HomeIoTSafetyMCP, play_audio, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  Server --> MCP : promptPlayed
+  deactivate Server
+  MCP --> Gate : promptPlayed
+  deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : promptPlayed
+  deactivate Gate
+else
+  hnote over Agent : Tier2_CaregiverAlert
+  Agent -> Gate : verifySafetyPolicy(notify_caregiver, Medium)
+  activate Gate
+  hnote over Gate : Evaluating
+  Gate -> MCP : callTool(HomeIoTSafetyMCP, notify_caregiver, args)
+  activate MCP
+  MCP -> Server : executeTool()
+  activate Server
+  Server --> MCP : alertDelivered
+  deactivate Server
+  MCP --> Gate : alertDelivered
+  deactivate MCP
+  hnote over Gate : Audited
+  Gate --> Agent : alertDelivered
+  deactivate Gate
+  Agent -> UI : displayWanderingAlert()
+  activate UI
+  UI --> CG : wanderingAlert
+  note right of CG : {<= 120s from door-open}
+end
 
 Agent -> Agent : evaluateResult()
 activate Agent #DBEAFE
 deactivate Agent
 
-alt Care Recipient returns inside safely
-  Agent -> MCP : callTool(HomeIoTSafetyMCP, mark_resolved, args)
+alt Person confirmed safe (returned inside)
+  Agent -> Gate : verifySafetyPolicy(close_incident, Medium)
+  activate Gate
+  Gate -> MCP : callTool(HomeIoTSafetyMCP, close_incident, args)
   activate MCP
   MCP -> Server : executeTool()
   activate Server
-  note over Server : :WanderingIncident.markResolved()
-  Server --> MCP : resolved
+  note over Server : :WanderingIncident.markResolved() -> closeIncident()
+  Server --> MCP : incidentClosed
   deactivate Server
-  MCP --> Agent : resolved
+  MCP --> Gate : incidentClosed
   deactivate MCP
-  hnote over Agent : Resolved
+  hnote over Gate : Audited
+  Gate --> Agent : incidentClosed
+  deactivate Gate
+  hnote over Agent : Closed
 else Continues outside safe zone
-  hnote over Agent : Tier2_CaregiverAlert
-  Agent -> Agent : alertCaregiver()
-  activate Agent #DBEAFE
-  deactivate Agent
-  Agent -> UI : displayWanderingAlert()
-  activate UI
-  UI --> CG : wanderingAlert
-  note right of CG : {<= 2 min caregiver alert SLA (@0 -> @120)}
-
   alt Caregiver handles incident directly
     activate CG
     CG -> UI : acknowledgeIncident()
     deactivate CG
     UI -> Agent : acknowledgeIncident()
-    Agent -> MCP : callTool(HomeIoTSafetyMCP, mark_resolved, args)
-    activate MCP
-    MCP -> Server : executeTool()
-    activate Server
-    note over Server : :WanderingIncident.markResolved()
-    Server --> MCP : resolved
-    deactivate Server
-    MCP --> Agent : resolved
-    deactivate MCP
-    hnote over Agent : Resolved
-  else Caregiver requests community or police escalation
-    ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<extend>>)
-    opt Approved
-      hnote over Agent : Tier3_VolunteerSearch
-      Agent -> Agent : escalateToVolunteers()
-      activate Agent #DBEAFE
-      deactivate Agent
-      Agent -> MCP : callTool(HomeIoTSafetyMCP, dispatch_volunteer_broadcast, signedToken)
-      activate MCP
-      MCP -> Gate : verifySafetyPolicy()
+    opt Caregiver confirms person safe
+      Agent -> Gate : verifySafetyPolicy(close_incident, Medium)
       activate Gate
-      Gate --> MCP : policyAndTokenValid
+      Gate -> MCP : callTool(HomeIoTSafetyMCP, close_incident, args)
+      activate MCP
+      MCP -> Server : executeTool()
+      activate Server
+      note over Server : :WanderingIncident.markResolved() -> closeIncident()
+      Server --> MCP : incidentClosed
+      deactivate Server
+      MCP --> Gate : incidentClosed
+      deactivate MCP
+      hnote over Gate : Audited
+      Gate --> Agent : incidentClosed
       deactivate Gate
+      hnote over Agent : Closed
+    end
+  else Caregiver requests volunteer escalation
+    ref over CG, Gate : sd UC15: Confirm High-Risk Action (<<extend>>)
+    alt Approved (signedToken issued)
+      hnote over Agent : Tier3_VolunteerSearch
+      note right of Agent : Max 1 alert_volunteers broadcast\nper incident (no retry loop)
+      Agent -> Gate : executeWithToken(alert_volunteers, signedToken)
+      activate Gate
+      hnote over Gate : Evaluating
+      Gate -> Gate : validateAndConsume()
+      activate Gate #DBEAFE
+      deactivate Gate
+      hnote over Gate : Validated
+      Gate -> MCP : callTool(HomeIoTSafetyMCP, alert_volunteers, args)
+      activate MCP
       MCP -> Server : executeTool()
       activate Server
       Server --> MCP : broadcastSent
       deactivate Server
-      MCP --> Agent : broadcastSent
+      MCP --> Gate : broadcastSent
       deactivate MCP
+      hnote over Gate : Audited
+      Gate --> Agent : broadcastSent
+      deactivate Gate
       ref over UI, Server : sd UC12: Respond to Search Request
 
-      opt Still unlocated after search window
+      alt Person confirmed found safe
+        Agent -> Gate : verifySafetyPolicy(close_incident, Medium)
+        activate Gate
+        Gate -> MCP : callTool(HomeIoTSafetyMCP, close_incident, args)
+        activate MCP
+        MCP -> Server : executeTool()
+        activate Server
+        note over Server : Revoke volunteer location access;\n:WanderingIncident.closeIncident()
+        Server --> MCP : incidentClosed
+        deactivate Server
+        MCP --> Gate : incidentClosed
+        deactivate MCP
+        hnote over Gate : Audited
+        Gate --> Agent : incidentClosed
+        deactivate Gate
+        hnote over Agent : Closed
+      else Unsuccessful search (still unlocated)
         hnote over Agent : Tier4_PoliceEscalation
-        Agent -> Agent : escalateToPolice()
-        activate Agent #DBEAFE
-        deactivate Agent
+        Agent -> UI : display999Guidance()
+        UI --> CG : showDial999Guidance
+        note right of CG : Never contacts police automatically;\ninteractive family confirmation required
+        ref over CG, Gate : sd UC15: Confirm High-Risk Action (police pack)
+        opt Family interactively approves police pack
+          Agent -> Gate : executeWithToken(create_police_report_pack, policeToken)
+          activate Gate
+          Gate -> Gate : validateAndConsume()
+          activate Gate #DBEAFE
+          deactivate Gate
+          Gate -> MCP : callTool(HomeIoTSafetyMCP, create_police_report_pack, args)
+          activate MCP
+          MCP -> Server : executeTool()
+          activate Server
+          Server --> MCP : pdfDossierRef
+          deactivate Server
+          MCP --> Gate : pdfDossierRef
+          deactivate MCP
+          hnote over Gate : Audited
+          Gate --> Agent : pdfDossierRef
+          deactivate Gate
+          Agent -> UI : displayPolicePackAnd999()
+          UI --> CG : dossierReadyDial999
+        end
+        note over Agent : Incident remains OPEN;\ncontinue alerting until confirmed safe
       end
-
-      Agent -> MCP : callTool(HomeIoTSafetyMCP, mark_resolved, args)
-      activate MCP
-      MCP -> Server : executeTool()
-      activate Server
-      note over Server : :WanderingIncident.markResolved()
-      Server --> MCP : resolved
-      deactivate Server
-      MCP --> Agent : resolved
-      deactivate MCP
-      hnote over Agent : Resolved
+    else Declined
+      note over Agent : Incident remains OPEN;\ncontinue priority family alerts
+      Agent -> UI : displayWanderingAlert()
+      UI --> CG : keepAlerting
     end
-  else No response by 5 min from detection (3 min after caregiver alert)
-    note right of Agent : {<= 5 min total escalation SLA (@0 -> @300)}
-    Agent -> Gate : verifyConsent()
+  else No response by 300s from door-open
+    note right of Agent : {<= 300s from door-open SLA}
+    Agent -> Gate : verifyConsent(alert_volunteers)
     activate Gate
     hnote over Gate : Evaluating
     Gate -> Gate : verifySafetyPolicy()
     activate Gate #DBEAFE
     deactivate Gate
-    hnote over Gate : Validated
-    Gate --> Agent : preAuthEscalationAllowed
-    deactivate Gate
-
-    opt Pre-authorised consent granted
+    alt Pre-authorised consent granted
+      note right of Gate : Pre-consent may replace token\nONLY for alert_volunteers
+      hnote over Gate : Validated
       hnote over Agent : Tier3_VolunteerSearch
-      Agent -> Agent : escalateToVolunteers()
-      activate Agent #DBEAFE
-      deactivate Agent
-      Agent -> MCP : callTool(HomeIoTSafetyMCP, dispatch_volunteer_broadcast, preAuth)
+      note right of Agent : Max 1 alert_volunteers broadcast\nper incident (no retry loop)
+      Gate -> MCP : callTool(HomeIoTSafetyMCP, alert_volunteers, args)
       activate MCP
       MCP -> Server : executeTool()
       activate Server
       Server --> MCP : broadcastSent
       deactivate Server
-      MCP --> Agent : broadcastSent
+      MCP --> Gate : broadcastSent
       deactivate MCP
+      hnote over Gate : Audited
+      Gate --> Agent : broadcastSent
+      deactivate Gate
       ref over UI, Server : sd UC12: Respond to Search Request
 
-      opt Still unlocated after search window
+      alt Person confirmed found safe
+        Agent -> Gate : verifySafetyPolicy(close_incident, Medium)
+        activate Gate
+        Gate -> MCP : callTool(HomeIoTSafetyMCP, close_incident, args)
+        activate MCP
+        MCP -> Server : executeTool()
+        activate Server
+        Server --> MCP : incidentClosed
+        deactivate Server
+        MCP --> Gate : incidentClosed
+        deactivate MCP
+        hnote over Gate : Audited
+        Gate --> Agent : incidentClosed
+        deactivate Gate
+        hnote over Agent : Closed
+      else Unsuccessful search (still unlocated)
         hnote over Agent : Tier4_PoliceEscalation
-        Agent -> Agent : escalateToPolice()
-        activate Agent #DBEAFE
-        deactivate Agent
+        Agent -> UI : display999Guidance()
+        UI --> CG : showDial999Guidance
+        ref over CG, Gate : sd UC15: Confirm High-Risk Action (police pack)
+        opt Family interactively approves police pack
+          Agent -> Gate : executeWithToken(create_police_report_pack, policeToken)
+          activate Gate
+          Gate -> Gate : validateAndConsume()
+          activate Gate #DBEAFE
+          deactivate Gate
+          Gate -> MCP : callTool(HomeIoTSafetyMCP, create_police_report_pack, args)
+          activate MCP
+          MCP -> Server : executeTool()
+          activate Server
+          Server --> MCP : pdfDossierRef
+          deactivate Server
+          MCP --> Gate : pdfDossierRef
+          deactivate MCP
+          hnote over Gate : Audited
+          Gate --> Agent : pdfDossierRef
+          deactivate Gate
+          Agent -> UI : displayPolicePackAnd999()
+          UI --> CG : dossierReadyDial999
+        end
+        note over Agent : Incident remains OPEN;\ncontinue alerting until confirmed safe
       end
-
-      Agent -> MCP : callTool(HomeIoTSafetyMCP, mark_resolved, args)
-      activate MCP
-      MCP -> Server : executeTool()
-      activate Server
-      note over Server : :WanderingIncident.markResolved()
-      Server --> MCP : resolved
-      deactivate Server
-      MCP --> Agent : resolved
-      deactivate MCP
-      hnote over Agent : Resolved
+    else Missing pre-authorised consent
+      hnote over Gate : Rejected
+      Gate --> Agent : preAuthDenied
+      deactivate Gate
+      note over Agent : Incident remains OPEN;\ncontinue priority family alerts & show 999
+      Agent -> UI : display999Guidance()
+      UI --> CG : keepAlertingAnd999
     end
   end
   deactivate UI
 end
 
-Agent -> MCP : callTool(HomeIoTSafetyMCP, close_incident, args)
-activate MCP
-MCP -> Server : executeTool()
-activate Server
-note over Server : :WanderingIncident.closeIncident()\n(always after markResolved())
-Server --> MCP : incidentClosed
-deactivate Server
-MCP --> Agent : incidentClosed
-deactivate MCP
-hnote over Agent : Closed
 deactivate Agent
 @enduml
